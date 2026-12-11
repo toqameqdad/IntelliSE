@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Details | IntelliSE</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="admin-page">
+
+    <header class="admin-navbar">
+        <div class="admin-navbar-container">
+
+            <a href="admin-dashboard.html" class="admin-logo">
+                IntelliSE
+            </a>
+
+            <div class="admin-navbar-actions">
+
+                <a href="admin-dashboard.html"
+                   class="admin-navbar-label"
+                   style="text-decoration: none;">
+                    Admin Dashboard
+                </a>
+
+                <button id="adminLogoutButton" class="admin-logout-button">
+                    Logout
+                </button>
+
+            </div>
+        </div>
+    </header>
+
+    <main class="admin-container">
+
+        <a href="admin-dashboard.html" class="admin-back-link">
+            &larr; Back to Users
+        </a>
+
+        <section class="admin-page-header">
+            <span class="admin-eyebrow">ADMINISTRATION</span>
+            <h1>User Details</h1>
+            <p>View account information and manage user permissions.</p>
+        </section>
+
+        <section id="adminAccessDenied" class="admin-access-denied" hidden>
+            <h2>Access Denied</h2>
+            <p>You do not have permission to access this page.</p>
+            <a href="dashboard.html" class="admin-primary-button">
+                Back to Dashboard
+            </a>
+        </section>
+
+        <div id="adminErrorMessage" class="admin-error-message" role="alert" hidden></div>
+
+        <section id="adminDetailsContent" hidden>
+
+            <div class="admin-details-card">
+                <h2>Account Information</h2>
+
+                <div class="admin-details-grid">
+
+                    <div class="admin-detail-item">
+                        <span>Full Name</span>
+                        <strong id="detailFullName"></strong>
+                    </div>
+
+                    <div class="admin-detail-item">
+                        <span>Email Address</span>
+                        <strong id="detailEmail"></strong>
+                    </div>
+
+                    <div class="admin-detail-item">
+                        <span>Role</span>
+                        <strong id="detailRole"></strong>
+                    </div>
+
+                    <div class="admin-detail-item">
+                        <span>Account Creation Date</span>
+                        <strong id="detailCreatedAt"></strong>
+                    </div>
+
+                    <div class="admin-detail-item">
+                        <span>Project Count</span>
+                        <strong id="detailProjectCount"></strong>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="admin-details-card">
+                <h2>Manage Role</h2>
+
+                <div class="admin-form-group">
+                    <label for="detailRoleSelect">User Role</label>
+
+                    <select id="detailRoleSelect">
+                        <option value="User">User</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </div>
+
+                <button id="saveRoleButton" class="admin-primary-button">
+                    Save Role
+                </button>
+
+                <div id="roleWarning" class="admin-warning-message" hidden></div>
+                <div id="roleSuccess" class="admin-success-message" role="status" hidden></div>
+            </div>
+
+            <div class="admin-danger-zone">
+                <h2>Delete Account</h2>
+
+                <p>
+                    Permanently delete this account and all associated
+                    projects, outputs, drafts, and version history.
+                    This action cannot be undone.
+                </p>
+
+                <button id="deleteUserButton" class="admin-danger-button">
+                    Delete Account
+                </button>
+
+                <div id="deleteWarning" class="admin-warning-message" hidden></div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <dialog id="deleteUserDialog" class="admin-dialog">
+        <h2>Confirm Account Deletion</h2>
+
+        <p id="deleteConfirmationMessage"></p>
+
+        <div class="admin-dialog-actions">
+            <button id="cancelDeleteButton" class="admin-secondary-button">
+                Cancel
+            </button>
+
+            <button id="confirmDeleteButton" class="admin-danger-button">
+                Delete Permanently
+            </button>
+        </div>
+    </dialog>
+
+    <footer class="admin-footer">
+        <p>&copy; 2026 IntelliSE. All rights reserved.</p>
+    </footer>
+
+    <script src="script.js"></script>
+    <script src="admin-user-details.js"></script>
+
+</body>
+</html>
