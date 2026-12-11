@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | IntelliSE</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="admin-page">
+
+    <header class="admin-navbar">
+
+        <div class="admin-navbar-container">
+
+            <a href="admin-dashboard.html" class="admin-logo">
+                IntelliSE
+            </a>
+
+            <div class="admin-navbar-actions">
+
+                <span class="admin-navbar-label">
+                    Admin Dashboard
+                </span>
+
+                <a href="account-settings.html"
+                   class="admin-navbar-label"
+                   style="text-decoration: none;">
+                    Account Settings
+                </a>
+
+                <button type="button"
+                        id="adminLogoutButton"
+                        class="admin-logout-button">
+                    Logout
+                </button>
+
+            </div>
+
+        </div>
+
+    </header>
+
+    <main class="admin-container">
+
+        <section class="admin-page-header">
+
+            <span class="admin-eyebrow">
+                ADMINISTRATION
+            </span>
+
+            <h1>User Management</h1>
+
+            <p>View and manage registered user accounts.</p>
+
+        </section>
+
+        <section id="adminAccessDenied"
+                 class="admin-access-denied"
+                 hidden>
+
+            <div class="admin-lock-icon">
+                &#128274;
+            </div>
+
+            <h2>Access Denied</h2>
+
+            <p>
+                You do not have permission to access
+                the administration dashboard.
+            </p>
+
+            <a href="dashboard.html"
+               class="admin-primary-button">
+                Back to Dashboard
+            </a>
+
+        </section>
+
+        <section id="adminDashboardContent" hidden>
+
+            <div class="admin-users-card">
+
+                <div class="admin-card-header">
+
+                    <div>
+                        <h2>Registered Users</h2>
+                        <p>Manage user accounts and roles.</p>
+                    </div>
+
+                    <span id="adminUserCount"
+                          class="admin-user-count">
+                        0 Users
+                    </span>
+
+                </div>
+
+                <div class="admin-toolbar">
+
+                    <div class="admin-search-group">
+
+                        <label for="adminSearchInput">
+                            Search Users
+                        </label>
+
+                        <input type="search"
+                               id="adminSearchInput"
+                               placeholder="Search by name or email..."
+                               autocomplete="off">
+
+                    </div>
+
+                    <div class="admin-filter-group">
+
+                        <label for="adminRoleFilter">
+                            Filter by Role
+                        </label>
+
+                        <select id="adminRoleFilter">
+
+                            <option value="all">All Roles</option>
+                            <option value="user">User</option>
+                            <option value="admin">Admin</option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+                <div class="admin-table-wrapper">
+
+                    <table class="admin-users-table">
+
+                        <thead>
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col">Email</th>
+                                <th scope="col">Role</th>
+                                <th scope="col">Projects</th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="adminUsersTableBody"></tbody>
+
+                    </table>
+
+                </div>
+
+                <div id="adminEmptyState"
+                     class="admin-empty-state"
+                     hidden>
+
+                    <h3>No Users Found</h3>
+
+                    <p>
+                        No users match your search
+                        or selected role.
+                    </p>
+
+                </div>
+
+                <div id="adminErrorMessage"
+                     class="admin-error-message"
+                     role="alert"
+                     hidden>
+                </div>
+
+                <div class="admin-privacy-notice">
+
+                    <strong>Project Privacy</strong>
+
+                    <p>
+                        Administrators can view the number
+                        of projects associated with each user.
+                        Project names, statuses, and contents
+                        remain private.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer class="admin-footer">
+        <p>&copy; 2026 IntelliSE. All rights reserved.</p>
+    </footer>
+
+    <script src="script.js"></script>
+    <script src="admin-dashboard.js"></script>
+
+</body>
+</html>
