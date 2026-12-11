@@ -1,0 +1,521 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Project Workspace | IntelliSE</title>
+
+    <link rel="stylesheet" href="./style.css">
+</head>
+
+<body class="workspace-page">
+
+    <header>
+        <nav class="navbar">
+
+            <a href="./dashboard.html" class="logo">
+                IntelliSE
+            </a>
+
+            <div class="nav-links">
+                <a href="./dashboard.html">
+                    Dashboard
+                </a>
+            </div>
+
+        </nav>
+    </header>
+
+    <main class="workspace-container">
+
+        <!-- Page Header -->
+
+        <section class="workspace-header">
+
+            <span class="workspace-label">
+                PROJECT WORKSPACE
+            </span>
+
+            <h1>Project Workspace</h1>
+
+            <p>
+                Access your approved project outputs
+                in one organized workspace.
+            </p>
+
+        </section>
+
+
+        <!-- Locked Workspace -->
+
+        <section id="workspaceLockedSection"
+                 class="workspace-locked"
+                 hidden>
+
+            <div class="workspace-lock-icon">
+                🔒
+            </div>
+
+            <h2>Workspace Locked</h2>
+
+            <p>
+                All required workflow stages must be
+                approved before accessing the workspace.
+            </p>
+
+            <a href="./dashboard.html"
+               class="workspace-primary-button">
+
+                Back to Dashboard
+
+            </a>
+
+        </section>
+
+
+        <!-- Completed Workspace -->
+
+        <div id="workspaceContent" hidden>
+
+            <!-- Project Information -->
+
+            <section class="workspace-project-card">
+
+                <div class="workspace-project-heading">
+
+                    <div>
+
+                        <span class="workspace-label">
+                            PROJECT INFORMATION
+                        </span>
+
+                        <h2 id="workspaceProjectName">
+                            Loading...
+                        </h2>
+
+                    </div>
+
+                    <span id="workspaceProjectStatus"
+                          class="workspace-completed-badge">
+
+                        Completed
+
+                    </span>
+
+                </div>
+
+                <p id="workspaceProjectDescription">
+                    Loading project information...
+                </p>
+
+                <div class="workspace-project-summary">
+
+                    <div class="workspace-summary-item">
+
+                        <span>Approved Outputs</span>
+
+                        <strong id="workspaceApprovedCount">
+                            0 / 8
+                        </strong>
+
+                    </div>
+
+                    <div class="workspace-summary-item">
+
+                        <span>Project Status</span>
+
+                        <strong>Completed</strong>
+
+                    </div>
+
+                    <div class="workspace-summary-item">
+
+                        <span>Access Mode</span>
+
+                        <strong>Read Only</strong>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- Download Full Project -->
+
+            <section class="workspace-download-card">
+
+                <div>
+
+                    <h2>Download Your Project</h2>
+
+                    <p>
+                        Download the latest approved versions
+                        of all project outputs in one ZIP archive.
+                    </p>
+
+                </div>
+
+                <button type="button"
+                        id="downloadFullProjectButton"
+                        class="workspace-download-button"
+                        disabled>
+
+                    Download Full Project (ZIP)
+
+                </button>
+
+            </section>
+
+
+            <!-- Read Only Notice -->
+
+            <div class="workspace-readonly-notice">
+
+                <strong>Read Only Workspace</strong>
+
+                <p>
+                    All workflow stages have been approved.
+                    Project outputs are available for viewing
+                    and downloading only.
+                </p>
+
+            </div>
+
+
+            <!-- Workspace Layout -->
+
+            <div class="workspace-layout">
+
+                <!-- Sidebar -->
+
+                <aside class="workspace-sidebar">
+
+                    <h2>Project Outputs</h2>
+
+                    <p>8 approved outputs</p>
+
+                    <nav class="workspace-output-navigation"
+                         aria-label="Project outputs">
+
+                        <button type="button"
+                                class="workspace-nav-item active"
+                                data-output="requirements">
+
+                            <span>01</span>
+                            Requirements
+
+                        </button>
+
+                        <button type="button"
+                                class="workspace-nav-item"
+                                data-output="srs">
+
+                            <span>02</span>
+                            SRS Document
+
+                        </button>
+
+                        <button type="button"
+                                class="workspace-nav-item"
+                                data-output="context">
+
+                            <span>03</span>
+                            Context Diagram
+
+                        </button>
+
+                        <button type="button"
+                                class="workspace-nav-item"
+                                data-output="useCase">
+
+                            <span>04</span>
+                            Use Case Diagram
+
+                        </button>
+
+                        <button type="button"
+                                class="workspace-nav-item"
+                                data-output="activity">
+
+                            <span>05</span>
+                            Activity Diagram
+
+                        </button>
+
+                        <button type="button"
+                                class="workspace-nav-item"
+                                data-output="object">
+
+                            <span>06</span>
+                            Object Diagram
+
+                        </button>
+
+                        <button type="button"
+                                class="workspace-nav-item"
+                                data-output="methodology">
+
+                            <span>07</span>
+                            Development Methodology
+
+                        </button>
+
+                        <button type="button"
+                                class="workspace-nav-item"
+                                data-output="sdlc">
+
+                            <span>08</span>
+                            SDLC Plan
+
+                        </button>
+
+                    </nav>
+
+                </aside>
+
+
+                <!-- Output Viewer -->
+
+                <section class="workspace-output-panel">
+
+                    <div class="workspace-output-header">
+
+                        <div>
+
+                            <span class="workspace-label">
+                                APPROVED OUTPUT
+                            </span>
+
+                            <h2 id="workspaceOutputTitle">
+                                Requirements
+                            </h2>
+
+                        </div>
+
+                        <span class="workspace-approved-badge">
+                            Approved
+                        </span>
+
+                    </div>
+
+
+                    <!-- Output Information -->
+
+                    <div class="workspace-output-information">
+
+                        <div>
+
+                            <span>Current Version</span>
+
+                            <strong id="workspaceOutputVersion">
+                                —
+                            </strong>
+
+                        </div>
+
+                        <div>
+
+                            <span>Approval Date</span>
+
+                            <strong id="workspaceApprovalDate">
+                                —
+                            </strong>
+
+                        </div>
+
+                        <div>
+
+                            <span>Access</span>
+
+                            <strong>Read Only</strong>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Dynamic Output Content -->
+
+                    <div id="workspaceOutputContent"
+                         class="workspace-output-content">
+
+                        <p>Loading approved output...</p>
+
+                    </div>
+
+
+                    <!-- Output Actions -->
+
+                    <div class="workspace-output-actions">
+
+                        <div id="workspaceExportActions"
+                             class="workspace-export-actions">
+
+                            <button type="button"
+                                    id="workspaceExportPdfButton"
+                                    class="workspace-secondary-button"
+                                    disabled>
+
+                                Download PDF
+
+                            </button>
+
+                            <button type="button"
+                                    id="workspaceExportDocxButton"
+                                    class="workspace-secondary-button"
+                                    disabled>
+
+                                Download DOCX
+
+                            </button>
+
+                            <button type="button"
+                                    id="workspaceExportPngButton"
+                                    class="workspace-secondary-button"
+                                    disabled
+                                    hidden>
+
+                                Download PNG
+
+                            </button>
+
+                        </div>
+
+                        <button type="button"
+                                id="workspaceVersionHistoryButton"
+                                class="workspace-secondary-button">
+
+                            Version History
+
+                        </button>
+
+                    </div>
+
+                    <p id="workspaceExportMessage"
+                       class="workspace-export-message"
+                       role="status">
+
+                        Export will be available after
+                        service integration.
+
+                    </p>
+
+                </section>
+
+            </div>
+
+        </div>
+
+
+        <!-- Error Message -->
+
+        <section id="workspaceErrorSection"
+                 class="workspace-error"
+                 role="alert"
+                 hidden>
+
+            <h2>Unable to Load Workspace</h2>
+
+            <p id="workspaceErrorMessage">
+                Please try again.
+            </p>
+
+            <a href="./dashboard.html"
+               class="workspace-primary-button">
+
+                Back to Dashboard
+
+            </a>
+
+        </section>
+
+    </main>
+
+
+    <!-- Version History Dialog -->
+
+    <dialog id="workspaceVersionHistoryDialog"
+            class="workspace-dialog">
+
+        <div class="workspace-dialog-header">
+
+            <div>
+
+                <span class="workspace-label">
+                    APPROVED VERSIONS
+                </span>
+
+                <h2>Version History</h2>
+
+            </div>
+
+            <button type="button"
+                    id="closeWorkspaceHistoryButton"
+                    class="workspace-close-button"
+                    aria-label="Close version history">
+
+                &times;
+
+            </button>
+
+        </div>
+
+        <p>
+            View previously approved versions of this output.
+        </p>
+
+        <div id="workspaceVersionsList"
+             class="workspace-versions-list">
+
+        </div>
+
+    </dialog>
+
+
+    <!-- Version Preview Dialog -->
+
+    <dialog id="workspaceVersionPreviewDialog"
+            class="workspace-dialog workspace-preview-dialog">
+
+        <div class="workspace-dialog-header">
+
+            <h2 id="workspaceVersionPreviewTitle">
+                Version Preview
+            </h2>
+
+            <button type="button"
+                    id="closeWorkspacePreviewButton"
+                    class="workspace-close-button"
+                    aria-label="Close version preview">
+
+                &times;
+
+            </button>
+
+        </div>
+
+        <div class="workspace-readonly-notice">
+
+            This approved version is available
+            for viewing only.
+
+        </div>
+
+        <div id="workspaceVersionPreviewContent"
+             class="workspace-version-preview-content">
+
+        </div>
+
+    </dialog>
+
+
+    <script src="./script.js"></script>
+    <script src="./workspace.js"></script>
+
+</body>
+
+</html>

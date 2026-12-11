@@ -9,56 +9,160 @@
     <link rel="stylesheet" href="./style.css">
 </head>
 
-<body>
+<body class="auth-page">
 
-    <main class="signup-container">
-        <div class="signup-card">
-
+    <header>
+        <nav class="navbar">
             <a href="./index.html" class="logo">IntelliSE</a>
+            <a href="./index.html" class="nav-link">Back to Home</a>
+        </nav>
+    </header>
 
-            <h1>Create Account</h1>
-            <p>Start planning your software projects with IntelliSE.</p>
+    <main class="auth-main">
 
-            <form id="signupForm">
+        <section class="auth-container">
 
-                <div class="form-group">
-                    <label for="fullName">Full Name</label>
-                    <input type="text" id="fullName" placeholder="Enter your full name" required>
+            <div class="auth-form-container">
+
+                <div class="auth-heading">
+                    <span class="auth-label">JOIN INTELLISE</span>
+                    <h2>Create Your Account</h2>
+                    <p>Start planning your software projects with IntelliSE.</p>
                 </div>
 
-                <div class="form-group">
-                    <label for="email">Email Address</label>
-                    <input type="email" id="email" placeholder="Enter your email" required>
+                <form id="signupForm">
+
+                    <div class="form-group">
+                        <label for="fullName">Full Name</label>
+                        <input
+                            type="text"
+                            id="fullName"
+                            placeholder="Enter your full name"
+                            autocomplete="name"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email Address</label>
+                        <input
+                            type="email"
+                            id="email"
+                            placeholder="Enter your email address"
+                            autocomplete="email"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Password</label>
+
+                        <div class="password-wrapper">
+                            <input
+                                type="password"
+                                id="password"
+                                placeholder="Create a password"
+                                autocomplete="new-password"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                class="password-toggle"
+                                id="togglePassword"
+                            >
+                                Show
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="confirmPassword">Confirm Password</label>
+
+                        <div class="password-wrapper">
+                            <input
+                                type="password"
+                                id="confirmPassword"
+                                placeholder="Confirm your password"
+                                autocomplete="new-password"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                class="password-toggle"
+                                id="toggleConfirmPassword"
+                            >
+                                Show
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group terms-group">
+
+                        <input
+                            type="checkbox"
+                            id="terms"
+                            required
+                        >
+
+                        <label for="terms">
+                            I agree to the terms and conditions
+                        </label>
+
+                    </div>
+
+                    <button type="submit" class="primary-button auth-submit">
+                        Create Account
+                    </button>
+
+                </form>
+
+                <div class="auth-divider">
+                    <span>Already a member?</span>
                 </div>
 
-                <div class="form-group">
-                    <label for="password">Password</label>
-                    <input type="password" id="password" placeholder="Create a password" required>
-                </div>
+                <p class="auth-switch">
+                    Already have an account?
+                    <a href="./login.html">Sign In</a>
+                </p>
 
-                <div class="form-group">
-                    <label for="confirmPassword">Confirm Password</label>
-                    <input type="password" id="confirmPassword" placeholder="Confirm your password" required>
-                </div>
+            </div>
 
-                <div class="form-group terms-group">
-                    <input type="checkbox" id="terms">
-                    <label for="terms">I agree to the terms and conditions</label>
-                </div>
+        </section>
 
-                <button type="submit" class="primary-button">Create Account</button>
-
-            </form>
-
-            <p class="login-link">
-                Already have an account?
-                <a href="./login.html">Login</a>
-            </p>
-
-        </div>
     </main>
 
     <script src="./signup.js"></script>
 
+    <script>
+        const togglePassword = document.getElementById("togglePassword");
+        const passwordInput = document.getElementById("password");
+
+        const toggleConfirmPassword = document.getElementById("toggleConfirmPassword");
+        const confirmPasswordInput = document.getElementById("confirmPassword");
+
+        togglePassword.addEventListener("click", function () {
+            if (passwordInput.type === "password") {
+                passwordInput.type = "text";
+                togglePassword.textContent = "Hide";
+            } else {
+                passwordInput.type = "password";
+                togglePassword.textContent = "Show";
+            }
+        });
+
+        toggleConfirmPassword.addEventListener("click", function () {
+            if (confirmPasswordInput.type === "password") {
+                confirmPasswordInput.type = "text";
+                toggleConfirmPassword.textContent = "Hide";
+            } else {
+                confirmPasswordInput.type = "password";
+                toggleConfirmPassword.textContent = "Show";
+            }
+        });
+    </script>
+
 </body>
 </html>
+

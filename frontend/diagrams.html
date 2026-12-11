@@ -1,0 +1,562 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <title>System Diagrams | IntelliSE</title>
+
+    <link rel="stylesheet" href="./style.css">
+</head>
+
+<body class="srs-page diagrams-page">
+
+    <header>
+        <nav class="navbar">
+
+            <a href="./dashboard.html" class="logo">
+                IntelliSE
+            </a>
+
+            <div class="nav-links">
+
+                <a href="./dashboard.html">
+                    Dashboard
+                </a>
+
+                <button type="button"
+                    id="logoutButton"
+                    class="nav-button">
+                    Logout
+                </button>
+
+            </div>
+
+        </nav>
+    </header>
+
+    <main class="srs-container">
+
+        <!-- Page Header -->
+
+        <section class="srs-header">
+
+            <span class="section-label">
+                DIAGRAMS STAGE
+            </span>
+
+            <h1 id="diagramTitle">Context Diagram</h1>
+
+            <p id="diagramDescription">
+                Generate, review, and refine your
+                project's context diagram.
+            </p>
+
+        </section>
+
+        <!-- Project Information -->
+
+        <section class="project-information">
+
+            <div class="project-information-header">
+
+                <div>
+                    <span class="section-label">
+                        PROJECT DETAILS
+                    </span>
+
+                    <h2>Project Information</h2>
+                </div>
+
+                <span id="diagramSrsStatus"
+                    class="project-status">
+                    Checking Status...
+                </span>
+
+            </div>
+
+            <div class="project-details">
+
+                <div class="project-detail">
+
+                    <span>Project Name</span>
+
+                    <h3 id="diagramProjectName">
+                        Loading...
+                    </h3>
+
+                </div>
+
+                <div class="project-detail
+                    project-description-detail">
+
+                    <span>Project Description</span>
+
+                    <p id="diagramProjectDescription">
+                        Loading project information...
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Diagram Progress -->
+
+        <section class="diagram-progress-section">
+
+            <div class="diagram-progress-header">
+
+                <h2>Diagram Progress</h2>
+
+                <span id="diagramProgressText">
+                    1 of 4
+                </span>
+
+            </div>
+
+            <div class="diagram-steps">
+
+                <button type="button"
+                    class="diagram-step active"
+                    data-diagram="context"
+                    disabled>
+                    <span>01</span>
+                    Context Diagram
+                </button>
+
+                <button type="button"
+                    class="diagram-step"
+                    data-diagram="useCase"
+                    disabled>
+                    <span>02</span>
+                    Use Case Diagram
+                </button>
+
+                <button type="button"
+                    class="diagram-step"
+                    data-diagram="activity"
+                    disabled>
+                    <span>03</span>
+                    Activity Diagram
+                </button>
+
+                <button type="button"
+                    class="diagram-step"
+                    data-diagram="object"
+                    disabled>
+                    <span>04</span>
+                    Object Diagram
+                </button>
+
+            </div>
+
+        </section>
+
+        <!-- SRS Approval Required -->
+
+        <section id="diagramLockedSection"
+            class="srs-locked-section" hidden>
+
+            <h2>SRS Approval Required</h2>
+
+            <p>
+                You must approve your SRS document
+                before generating system diagrams.
+            </p>
+
+            <a href="./srs.html"
+                class="secondary-button">
+                Back to SRS
+            </a>
+
+        </section>
+
+        <!-- Diagram Generation -->
+
+        <section id="diagramGenerationSection"
+            class="srs-generation-section" hidden>
+
+            <span class="section-label">
+                AI DIAGRAM GENERATION
+            </span>
+
+            <h2 id="diagramGenerationTitle">
+                Generate Your Context Diagram
+            </h2>
+
+            <p>
+                Generate a system diagram based on
+                your latest approved SRS document.
+            </p>
+
+            <button type="button"
+                id="generateDiagramButton"
+                class="primary-button" disabled>
+
+                Generate Context Diagram
+
+            </button>
+
+        </section>
+
+        <!-- Loading State -->
+
+        <section id="diagramLoading"
+            class="srs-loading"
+            role="status" hidden>
+
+            <div class="loading-spinner"></div>
+
+            <h3 id="diagramLoadingTitle">
+                Generating Your Diagram
+            </h3>
+
+            <p>
+                Please wait while the AI generates
+                your system diagram.
+            </p>
+
+        </section>
+
+        <!-- Error Message -->
+
+        <section id="diagramError"
+            class="srs-error"
+            role="alert" hidden>
+
+            <h3>Unable to Generate Diagram</h3>
+
+            <p id="diagramErrorMessage"></p>
+
+            <button type="button"
+                id="retryDiagramButton"
+                class="secondary-button">
+                Try Again
+            </button>
+
+        </section>
+
+        <!-- Diagram Editor -->
+
+        <section id="diagramEditorSection"
+            class="srs-document-section" hidden>
+
+            <div class="srs-document-header">
+
+                <div>
+
+                    <span class="section-label">
+                        AI GENERATED DIAGRAM
+                    </span>
+
+                    <h2 id="diagramEditorTitle">
+                        Context Diagram
+                    </h2>
+
+                    <p>
+                        Review and edit the generated
+                        diagram before approving it.
+                    </p>
+
+                </div>
+
+                <button type="button"
+                    id="diagramVersionHistoryButton"
+                    class="secondary-button">
+                    Version History
+                </button>
+
+            </div>
+
+            <!-- Diagram Status -->
+
+            <div class="srs-document-meta">
+
+                <span id="diagramStatus"
+                    class="document-status">
+                    Draft
+                </span>
+
+                <span id="diagramVersionNumber"
+                    class="document-version">
+                    Unapproved Draft
+                </span>
+
+                <span id="diagramSaveStatus"
+                    class="save-status"
+                    role="status"
+                    aria-live="polite">
+                </span>
+
+            </div>
+
+            <!-- Consistency Warning -->
+
+            <div id="diagramConsistencyWarning"
+                class="diagram-warning"
+                role="alert" hidden>
+
+                <h3>Consistency Warning</h3>
+
+                <p id="diagramWarningMessage"></p>
+
+                <p>
+                    Please review the diagram.
+                    You may continue with approval.
+                </p>
+
+            </div>
+
+            <!-- Visual Diagram Editor -->
+
+            <div class="diagram-editor-container">
+
+                <div class="diagram-toolbar">
+
+                    <button type="button"
+                        id="addElementButton"
+                        class="secondary-button" disabled>
+                        Add Element
+                    </button>
+
+                    <button type="button"
+                        id="addRelationshipButton"
+                        class="secondary-button" disabled>
+                        Add Relationship
+                    </button>
+
+                    <button type="button"
+                        id="editElementButton"
+                        class="secondary-button" disabled>
+                        Edit
+                    </button>
+
+                    <button type="button"
+                        id="deleteElementButton"
+                        class="secondary-button" disabled>
+                        Delete
+                    </button>
+
+                </div>
+
+                <div id="diagramCanvas"
+                    class="diagram-canvas">
+
+                    <p>
+                        The generated diagram will
+                        appear here.
+                    </p>
+
+                </div>
+
+                <div class="srs-editor-footer">
+
+                    <span id="diagramEditorMode">
+                        Editable
+                    </span>
+
+                    <span>
+                        Changes are saved automatically.
+                    </span>
+
+                </div>
+
+            </div>
+
+            <!-- Export Options -->
+
+            <div class="srs-export-section">
+
+                <h3>Export Diagram</h3>
+
+                <div class="srs-export-actions">
+
+                    <button type="button"
+                        id="exportDiagramPngButton"
+                        class="secondary-button" disabled>
+                        Export PNG
+                    </button>
+
+                    <button type="button"
+                        id="exportDiagramPdfButton"
+                        class="secondary-button" disabled>
+                        Export PDF
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- Approval Actions -->
+
+            <div class="srs-actions">
+
+                <button type="button"
+                    id="regenerateDiagramButton"
+                    class="secondary-button" disabled>
+                    Regenerate Diagram
+                </button>
+
+                <button type="button"
+                    id="approveDiagramButton"
+                    class="primary-button" disabled>
+                    Approve &amp; Continue
+                </button>
+
+            </div>
+
+            <p id="diagramApprovalMessage"
+                class="approval-message"
+                role="status"
+                aria-live="polite">
+            </p>
+
+        </section>
+
+        <!-- Version History -->
+
+        <dialog id="diagramVersionHistoryDialog"
+            class="srs-dialog">
+
+            <div class="srs-dialog-header">
+
+                <h2>Version History</h2>
+
+                <button type="button"
+                    id="closeDiagramHistoryButton"
+                    class="secondary-button">
+                    Close
+                </button>
+
+            </div>
+
+            <div id="diagramVersionsList"
+                class="srs-versions-list">
+            </div>
+
+        </dialog>
+
+        <!-- Version Preview -->
+
+        <dialog id="diagramVersionPreviewDialog"
+            class="srs-dialog">
+
+            <div class="srs-dialog-header">
+
+                <h2 id="diagramVersionPreviewTitle">
+                    Version Preview
+                </h2>
+
+                <button type="button"
+                    id="closeDiagramPreviewButton"
+                    class="secondary-button">
+                    Close
+                </button>
+
+            </div>
+
+            <div id="diagramVersionPreviewContent"
+                class="diagram-canvas">
+            </div>
+
+            <div class="dialog-actions">
+
+                <button type="button"
+                    id="restoreDiagramVersionButton"
+                    class="primary-button" disabled>
+                    Restore This Version
+                </button>
+
+            </div>
+
+        </dialog>
+
+        <!-- Approval Confirmation -->
+
+        <dialog id="diagramApprovalDialog"
+            class="srs-dialog">
+
+            <h2>Approve Diagram</h2>
+
+            <p>
+                Make sure you have reviewed the
+                complete diagram before approving it.
+            </p>
+
+            <div class="dialog-actions">
+
+                <button type="button"
+                    id="cancelDiagramApprovalButton"
+                    class="secondary-button">
+                    Cancel
+                </button>
+
+                <button type="button"
+                    id="confirmDiagramApprovalButton"
+                    class="primary-button">
+                    Confirm Approval
+                </button>
+
+            </div>
+
+        </dialog>
+
+        <!-- Regeneration Confirmation -->
+
+        <dialog id="diagramRegenerateDialog"
+            class="srs-dialog">
+
+            <h2>Regenerate Diagram</h2>
+
+            <p>
+                Regenerating the diagram will replace
+                the current working diagram.
+                Previously approved versions will remain
+                available in Version History.
+            </p>
+
+            <div class="dialog-actions">
+
+                <button type="button"
+                    id="cancelDiagramRegenerationButton"
+                    class="secondary-button">
+                    Cancel
+                </button>
+
+                <button type="button"
+                    id="confirmDiagramRegenerationButton"
+                    class="primary-button">
+                    Regenerate Diagram
+                </button>
+
+            </div>
+
+        </dialog>
+
+        <!-- Back Navigation -->
+
+        <div class="srs-navigation">
+
+            <a href="./srs.html" class="back-link">
+                Back to SRS
+            </a>
+
+        </div>
+
+    </main>
+
+    <footer class="footer">
+        <p>© 2026 IntelliSE. All rights reserved.</p>
+    </footer>
+
+    <script src="./script.js"></script>
+    <script src="./diagrams.js"></script>
+
+</body>
+
+</html>
