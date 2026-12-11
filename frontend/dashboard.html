@@ -13,13 +13,12 @@
     <header>
         <nav class="navbar">
 
-            <a href="./dashboard.html" class="logo">
-                IntelliSE
-            </a>
+            <a href="./dashboard.html" class="logo">IntelliSE</a>
 
             <ul class="nav-links">
-                <li><a href="./dashboard.html">Dashboard</a></li>
+                <li><a href="./dashboard.html" class="active">Dashboard</a></li>
                 <li><a href="#projects">My Projects</a></li>
+                <li><a href="./account-settings.html">Account Settings</a></li>
             </ul>
 
             <button id="logoutButton" class="primary-button">
@@ -29,37 +28,142 @@
         </nav>
     </header>
 
-    <main>
+    <main class="dashboard-container">
 
         <section class="get-started">
 
-            <h2>Welcome to IntelliSE!</h2>
+            <div class="welcome-content">
+                <span class="section-tag">YOUR WORKSPACE</span>
 
-            <p>
-                Manage your software projects and start
-                your AI-powered analysis.
-            </p>
-
-            <div id="projects">
-
-                <h2>My Projects</h2>
+                <h1>Welcome to IntelliSE!</h1>
 
                 <p>
-                    You haven't created any projects yet.
+                    Manage your software projects and start
+                    your AI-powered requirements analysis.
                 </p>
 
                 <button class="primary-button" id="createProjectButton">
-                    Create New Project
+                    + Create New Project
                 </button>
+            </div>
+
+        </section>
+
+        <section id="projects" class="projects-section">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-tag">PROJECT MANAGEMENT</span>
+                    <h2>My Projects</h2>
+                    <p>View and manage your software projects.</p>
+                </div>
+
+                <span id="projectCount" class="project-count">
+                    0 Projects
+                </span>
+            </div>
+
+            <div id="projectsList" class="projects-grid">
+
+                <div id="noProjectsMessage" class="empty-state">
+
+                    <div class="empty-icon">📁</div>
+
+                    <h3>No Projects Yet</h3>
+
+                    <p>
+                        You haven't created any projects yet.
+                        Start by creating your first project.
+                    </p>
+
+                    <button class="primary-button" id="emptyCreateButton">
+                        Create Your First Project
+                    </button>
+
+                </div>
 
             </div>
 
         </section>
 
+        <section id="createProjectSection" class="create-project-section">
+
+            <div class="create-project-header">
+
+                <span class="section-tag">NEW PROJECT</span>
+
+                <h2>Create Your Project</h2>
+
+                <p>
+                    Enter your project information to get started
+                    with IntelliSE.
+                </p>
+
+            </div>
+
+            <form id="createProjectForm">
+
+                <div class="form-group">
+
+                    <label for="projectName">Project Name</label>
+
+                    <input
+                        type="text"
+                        id="projectName"
+                        placeholder="Enter your project name"
+                        maxlength="100"
+                        required
+                    >
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="projectDescription">Project Description</label>
+
+                    <textarea
+                        id="projectDescription"
+                        placeholder="Describe your software project, its main purpose, and what you want it to achieve..."
+                        rows="6"
+                        maxlength="2000"
+                        required
+                    ></textarea>
+
+                    <span class="input-hint">
+                        Provide a clear description to help IntelliSE understand your project.
+                    </span>
+
+                </div>
+
+                <div id="formErrorMessage" class="error-message"></div>
+
+                <div class="form-actions">
+
+                    <button
+                        type="button"
+                        class="secondary-button"
+                        id="cancelProjectButton"
+                    >
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="primary-button" id="submitProjectButton">
+                        Create Project
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
     </main>
+
+    <footer class="footer">
+        <p>© 2026 IntelliSE. All rights reserved.</p>
+    </footer>
 
     <script src="./script.js"></script>
 
 </body>
-
 </html>

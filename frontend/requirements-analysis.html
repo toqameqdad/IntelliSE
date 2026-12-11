@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Requirements Analysis | IntelliSE</title>
+
+    <link rel="stylesheet" href="./style.css">
+</head>
+
+<body class="analysis-page">
+
+    <header>
+        <nav class="navbar">
+
+            <a href="./dashboard.html" class="logo">IntelliSE</a>
+
+            <div class="nav-links">
+                <a href="./dashboard.html">Dashboard</a>
+
+                <button id="logoutButton"
+                        class="nav-button"
+                        type="button">
+                    Logout
+                </button>
+            </div>
+
+        </nav>
+    </header>
+
+
+    <main class="analysis-container">
+
+        <!-- Page Header -->
+
+        <section class="analysis-header">
+
+            <span class="section-label">
+                REQUIREMENTS STAGE
+            </span>
+
+            <h1>Requirements Analysis</h1>
+
+            <p>
+                Review, refine, and approve the software
+                requirements generated for your project.
+            </p>
+
+        </section>
+
+
+        <!-- Project Information -->
+
+        <section class="project-information">
+
+            <div class="project-information-header">
+
+                <div>
+                    <span class="section-label">
+                        PROJECT DETAILS
+                    </span>
+
+                    <h2>Project Information</h2>
+                </div>
+
+                <span id="analysisProjectStatus"
+                      class="project-status">
+                    In Progress
+                </span>
+
+            </div>
+
+            <div class="project-details">
+
+                <div class="project-detail">
+
+                    <span>Project Name</span>
+
+                    <h3 id="analysisProjectName">
+                        Loading...
+                    </h3>
+
+                </div>
+
+                <div class="project-detail">
+
+                    <span>Created Date</span>
+
+                    <p id="analysisProjectDate">-</p>
+
+                </div>
+
+                <div class="project-detail project-description-detail">
+
+                    <span>Project Description</span>
+
+                    <p id="analysisProjectDescription">
+                        Loading project information...
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Loading State -->
+
+        <section id="analysisLoading"
+                 class="analysis-loading"
+                 role="status"
+                 hidden>
+
+            <div class="loading-spinner"></div>
+
+            <h3>Analyzing Your Project</h3>
+
+            <p>
+                Please wait while the AI analyzes
+                your project requirements.
+            </p>
+
+        </section>
+
+
+        <!-- Error Message -->
+
+        <div id="analysisError"
+             class="analysis-error"
+             role="alert"
+             hidden>
+
+            <p id="analysisErrorMessage"></p>
+
+            <button type="button"
+                    id="retryAnalysisButton"
+                    class="secondary-button">
+
+                Try Again
+
+            </button>
+
+        </div>
+
+
+        <!-- Analysis Findings -->
+
+        <section id="analysisFindings"
+                 class="analysis-findings"
+                 hidden>
+
+            <span class="section-label">
+                REQUIREMENTS REVIEW
+            </span>
+
+            <h2>Analysis Findings</h2>
+
+            <p>
+                Review potential issues identified
+                during requirements analysis.
+            </p>
+
+            <div class="findings-grid">
+
+                <div class="finding-card missing-card">
+
+                    <h3>Missing Requirements</h3>
+
+                    <span id="missingCount">0</span>
+
+                    <ul id="missingRequirementsList"></ul>
+
+                </div>
+
+                <div class="finding-card ambiguous-card">
+
+                    <h3>Ambiguous Requirements</h3>
+
+                    <span id="ambiguousCount">0</span>
+
+                    <ul id="ambiguousRequirementsList"></ul>
+
+                </div>
+
+                <div class="finding-card conflicting-card">
+
+                    <h3>Conflicting Requirements</h3>
+
+                    <span id="conflictingCount">0</span>
+
+                    <ul id="conflictingRequirementsList"></ul>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Clarification Questions -->
+
+        <section id="clarificationSection"
+                 class="clarification-section"
+                 hidden>
+
+            <span class="section-label">
+                ADDITIONAL INFORMATION
+            </span>
+
+            <h2>Clarification Questions</h2>
+
+            <p>
+                Answer the following questions to help
+                refine your project requirements.
+            </p>
+
+            <form id="clarificationForm">
+
+                <div id="clarificationQuestionsList">
+                    <!-- Questions are added by JavaScript -->
+                </div>
+
+                <div class="clarification-actions">
+
+                    <button type="submit"
+                            id="submitAnswersButton"
+                            class="primary-button">
+
+                        Submit Answers
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+
+        <!-- Requirements Results -->
+
+        <section id="requirementsResults"
+                 class="requirements-results">
+
+            <div class="requirements-header">
+
+                <div>
+
+                    <span class="section-label">
+                        AI ANALYSIS RESULTS
+                    </span>
+
+                    <h2>Generated Requirements</h2>
+
+                    <p>
+                        Review the suggested requirements
+                        and make any necessary changes
+                        before approval.
+                    </p>
+
+                </div>
+
+                <div class="requirements-tools">
+
+                    <span id="saveStatus"
+                          class="save-status"
+                          role="status"
+                          aria-live="polite">
+                    </span>
+
+                    <button type="button"
+                            id="versionHistoryButton"
+                            class="secondary-button">
+
+                        Version History
+
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- Functional Requirements -->
+
+            <div class="requirements-category">
+
+                <div class="category-header">
+
+                    <div>
+
+                        <span class="requirement-category-label">
+                            FUNCTIONAL
+                        </span>
+
+                        <h3>
+                            Functional Requirements
+                            (<span id="functionalCount">0</span>)
+                        </h3>
+
+                        <p>
+                            Features and services that
+                            the system should provide.
+                        </p>
+
+                    </div>
+
+                    <button type="button"
+                            id="addFunctionalRequirementButton"
+                            class="secondary-button">
+
+                        + Add Requirement
+
+                    </button>
+
+                </div>
+
+                <div id="functionalRequirementsList"
+                     class="requirements-list">
+
+                    <div class="requirements-empty-state">
+
+                        <h4>No Functional Requirements Yet</h4>
+
+                        <p>
+                            Generated functional requirements
+                            will appear here.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Non-Functional Requirements -->
+
+            <div class="requirements-category">
+
+                <div class="category-header">
+
+                    <div>
+
+                        <span class="requirement-category-label non-functional-label">
+                            NON-FUNCTIONAL
+                        </span>
+
+                        <h3>
+                            Non-Functional Requirements
+                            (<span id="nonFunctionalCount">0</span>)
+                        </h3>
+
+                        <p>
+                            Quality attributes and
+                            system constraints.
+                        </p>
+
+                    </div>
+
+                    <button type="button"
+                            id="addNonFunctionalRequirementButton"
+                            class="secondary-button">
+
+                        + Add Requirement
+
+                    </button>
+
+                </div>
+
+                <div id="nonFunctionalRequirementsList"
+                     class="requirements-list">
+
+                    <div class="requirements-empty-state">
+
+                        <h4>No Non-Functional Requirements Yet</h4>
+
+                        <p>
+                            Generated non-functional requirements
+                            will appear here.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Requirements Actions -->
+
+            <div class="requirements-actions">
+
+                <button type="button"
+                        id="regenerateRequirementsButton"
+                        class="secondary-button"
+                        disabled>
+
+                    Re-analyze Requirements
+
+                </button>
+
+                <button type="button"
+                        id="approveRequirementsButton"
+                        class="primary-button"
+                        disabled>
+
+                    Approve &amp; Continue to SRS
+
+                </button>
+
+            </div>
+
+            <p id="approvalMessage"
+               class="approval-message"
+               role="status"
+               aria-live="polite">
+            </p>
+
+        </section>
+
+
+        <!-- Add / Edit Requirement -->
+
+        <dialog id="requirementDialog"
+                class="requirement-dialog">
+
+            <form id="requirementForm">
+
+                <h2 id="requirementDialogTitle">
+                    Add Requirement
+                </h2>
+
+                <input type="hidden"
+                       id="requirementId">
+
+                <div class="form-group">
+
+                    <label for="requirementDescription">
+                        Description
+                    </label>
+
+                    <textarea id="requirementDescription"
+                              rows="4"
+                              required></textarea>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="requirementType">
+                        Type
+                    </label>
+
+                    <select id="requirementType" required>
+
+                        <option value="Functional">
+                            Functional
+                        </option>
+
+                        <option value="Non-Functional">
+                            Non-Functional
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="requirementPriority">
+                        Priority
+                    </label>
+
+                    <select id="requirementPriority" required>
+
+                        <option value="Must">Must</option>
+
+                        <option value="Should">Should</option>
+
+                    </select>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="requirementSource">
+                        Source
+                    </label>
+
+                    <input type="text"
+                           id="requirementSource"
+                           required>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="requirementRationale">
+                        Rationale
+                    </label>
+
+                    <textarea id="requirementRationale"
+                              rows="3"
+                              required></textarea>
+
+                </div>
+
+                <div class="dialog-actions">
+
+                    <button type="button"
+                            id="cancelRequirementButton"
+                            class="secondary-button">
+
+                        Cancel
+
+                    </button>
+
+                    <button type="submit"
+                            class="primary-button">
+
+                        Save Requirement
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </dialog>
+
+
+        <!-- Back Navigation -->
+
+        <div class="analysis-navigation">
+
+            <a href="./dashboard.html" class="back-link">
+                Back to Dashboard
+            </a>
+
+        </div>
+
+    </main>
+
+
+    <footer class="footer">
+
+        <p>© 2026 IntelliSE. All rights reserved.</p>
+
+    </footer>
+
+
+    <script src="./script.js"></script>
+
+    <script src="./requirements-analysis.js"></script>
+
+</body>
+
+</html>

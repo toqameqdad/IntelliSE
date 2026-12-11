@@ -1,0 +1,614 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Development Methodology | IntelliSE</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="methodology-page">
+
+    <!-- Header -->
+
+    <header class="methodology-header">
+
+        <a href="dashboard.html" class="methodology-logo">
+            IntelliSE
+        </a>
+
+        <a href="dashboard.html" class="secondary-button">
+            Back to Dashboard
+        </a>
+
+    </header>
+
+    <main class="methodology-container">
+
+        <!-- Page Title -->
+
+        <section class="methodology-heading">
+
+            <span class="methodology-step">
+                Step 4 of 5
+            </span>
+
+            <h1>Development Methodology</h1>
+
+            <p>
+                Review the recommended development methodology
+                and select the most suitable approach for your project.
+            </p>
+
+        </section>
+
+        <!-- Workflow Progress -->
+
+        <nav class="methodology-progress">
+
+            <a href="requirements-analysis.html"
+               class="methodology-progress-item completed">
+                Requirements
+            </a>
+
+            <a href="srs.html"
+               class="methodology-progress-item completed">
+                SRS
+            </a>
+
+            <a href="diagrams.html"
+               class="methodology-progress-item completed">
+                Diagrams
+            </a>
+
+            <span class="methodology-progress-item active">
+                Methodology
+            </span>
+
+            <span id="sdlcProgress"
+                  class="methodology-progress-item">
+                SDLC Plan
+            </span>
+
+        </nav>
+
+        <!-- Project Information -->
+
+        <section class="methodology-card">
+
+            <div class="methodology-card-header">
+
+                <h2>Project Information</h2>
+
+                <span id="methodologyDiagramsStatus"
+                      class="methodology-status">
+                    Checking approval...
+                </span>
+
+            </div>
+
+            <h3 id="methodologyProjectName"></h3>
+
+            <p id="methodologyProjectDescription"></p>
+
+        </section>
+
+        <!-- Locked Stage -->
+
+        <section id="methodologyLockedSection"
+                 class="methodology-card"
+                 hidden>
+
+            <h2>Methodology Stage Locked</h2>
+
+            <p>
+                All four diagrams must be approved before
+                selecting a development methodology.
+            </p>
+
+            <a href="diagrams.html" class="primary-button">
+                Return to Diagrams
+            </a>
+
+        </section>
+
+        <!-- Generate Recommendation -->
+
+        <section id="methodologyGenerationSection"
+                 class="methodology-card methodology-generation"
+                 hidden>
+
+            <h2>Find the Right Development Methodology</h2>
+
+            <p>
+                IntelliSE will analyze your project characteristics
+                and recommend a suitable development methodology.
+            </p>
+
+            <button id="generateMethodologyButton"
+                    class="primary-button"
+                    type="button">
+
+                Generate Recommendation
+
+            </button>
+
+        </section>
+
+        <!-- Loading -->
+
+        <section id="methodologyLoading"
+                 class="methodology-card methodology-loading"
+                 role="status"
+                 hidden>
+
+            <div class="methodology-spinner"></div>
+
+            <h3>Analyzing Your Project...</h3>
+
+            <p>
+                Finding a suitable development methodology.
+            </p>
+
+        </section>
+
+        <!-- Error -->
+
+        <section id="methodologyError"
+                 class="methodology-card methodology-error"
+                 role="alert"
+                 hidden>
+
+            <h3>Something Went Wrong</h3>
+
+            <p id="methodologyErrorMessage"></p>
+
+            <button id="retryMethodologyButton"
+                    class="secondary-button"
+                    type="button">
+                Try Again
+            </button>
+
+        </section>
+
+        <!-- Recommendation and Selection -->
+
+        <section id="methodologyEditorSection" hidden>
+
+            <!-- AI Recommendation -->
+
+            <section class="methodology-card">
+
+                <div class="methodology-card-header">
+
+                    <h2>AI Recommended Methodology</h2>
+
+                    <span class="methodology-ai-badge">
+                        AI Generated
+                    </span>
+
+                </div>
+
+                <div class="methodology-recommendation">
+
+                    <span class="methodology-recommended-label">
+                        Recommended Methodology
+                    </span>
+
+                    <h2 id="recommendedMethodologyName"></h2>
+
+                    <h3>Why this methodology?</h3>
+
+                    <p id="recommendedMethodologyRationale"></p>
+
+                </div>
+
+            </section>
+
+            <!-- Methodology Options -->
+
+            <section class="methodology-card">
+
+                <h2>Select Development Methodology</h2>
+
+                <p>
+                    Accept the recommended methodology or
+                    choose another approach for your project.
+                </p>
+
+                <fieldset id="methodologyOptions"
+                          class="methodology-options">
+
+                    <legend>Available Methodologies</legend>
+
+                    <!-- Agile -->
+
+                    <label class="methodology-option">
+
+                        <input type="radio"
+                               name="methodology"
+                               value="Agile">
+
+                        <div>
+
+                            <h3>Agile</h3>
+
+                            <p>
+                                Iterative development with continuous
+                                feedback and flexible requirements.
+                            </p>
+
+                        </div>
+
+                        <span id="agileRecommendedBadge"
+                              class="methodology-recommended-badge"
+                              hidden>
+                            Recommended
+                        </span>
+
+                    </label>
+
+                    <!-- Waterfall -->
+
+                    <label class="methodology-option">
+
+                        <input type="radio"
+                               name="methodology"
+                               value="Waterfall">
+
+                        <div>
+
+                            <h3>Waterfall</h3>
+
+                            <p>
+                                Sequential development with defined
+                                phases and stable requirements.
+                            </p>
+
+                        </div>
+
+                        <span id="waterfallRecommendedBadge"
+                              class="methodology-recommended-badge"
+                              hidden>
+                            Recommended
+                        </span>
+
+                    </label>
+
+                    <!-- Spiral -->
+
+                    <label class="methodology-option">
+
+                        <input type="radio"
+                               name="methodology"
+                               value="Spiral">
+
+                        <div>
+
+                            <h3>Spiral</h3>
+
+                            <p>
+                                Iterative development focused on
+                                risk analysis and risk management.
+                            </p>
+
+                        </div>
+
+                        <span id="spiralRecommendedBadge"
+                              class="methodology-recommended-badge"
+                              hidden>
+                            Recommended
+                        </span>
+
+                    </label>
+
+                    <!-- Other Methodology -->
+
+                    <label class="methodology-option">
+
+                        <input type="radio"
+                               name="methodology"
+                               value="Other">
+
+                        <div>
+
+                            <h3>Other Methodology</h3>
+
+                            <p>
+                                Specify a different development methodology.
+                            </p>
+
+                        </div>
+
+                    </label>
+
+                </fieldset>
+
+                <!-- Custom Methodology -->
+
+                <div id="customMethodologySection" hidden>
+
+                    <label for="customMethodologyInput">
+                        Methodology Name
+                    </label>
+
+                    <input type="text"
+                           id="customMethodologyInput"
+                           class="methodology-input"
+                           placeholder="Enter methodology name"
+                           maxlength="100">
+
+                    <div class="methodology-warning"
+                         role="status">
+
+                        <h3>Limited Support</h3>
+
+                        <p>
+                            This methodology is not fully supported
+                            by IntelliSE.
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <!-- Compatibility Analysis -->
+
+                <div id="methodologyCompatibilitySection"
+                     hidden>
+
+                    <button id="analyzeCompatibilityButton"
+                            class="secondary-button"
+                            type="button">
+
+                        Analyze Compatibility
+
+                    </button>
+
+                    <div id="compatibilityLoading"
+                         role="status"
+                         hidden>
+
+                        <p>Analyzing methodology compatibility...</p>
+
+                    </div>
+
+                    <div id="compatibilityResult"
+                         class="methodology-compatibility"
+                         role="status"
+                         hidden>
+
+                        <h3 id="compatibilityTitle"></h3>
+
+                        <p id="compatibilityMessage"></p>
+
+                    </div>
+
+                    <!-- Compatibility Warning -->
+
+                    <div id="compatibilityWarning"
+                         class="methodology-warning"
+                         role="alert"
+                         hidden>
+
+                        <h3>Compatibility Warning</h3>
+
+                        <p id="compatibilityWarningMessage"></p>
+
+                        <p>
+                            You may continue with your selection
+                            or go back and choose another methodology.
+                        </p>
+
+                        <div class="methodology-actions">
+
+                            <button id="continueWithMethodologyButton"
+                                    class="primary-button"
+                                    type="button">
+
+                                Continue
+
+                            </button>
+
+                            <button id="goBackMethodologyButton"
+                                    class="secondary-button"
+                                    type="button">
+
+                                Go Back
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Review and Approval -->
+
+            <section class="methodology-card">
+
+                <div class="methodology-card-header">
+
+                    <h2>Review and Approval</h2>
+
+                    <span id="methodologyStatus"
+                          class="methodology-status">
+
+                        Draft
+
+                    </span>
+
+                </div>
+
+                <div class="methodology-review">
+
+                    <div>
+
+                        <span>Recommended Methodology</span>
+
+                        <strong id="reviewRecommendedMethodology">
+                            Not generated
+                        </strong>
+
+                    </div>
+
+                    <div>
+
+                        <span>Selected Methodology</span>
+
+                        <strong id="reviewSelectedMethodology">
+                            Not selected
+                        </strong>
+
+                    </div>
+
+                    <div>
+
+                        <span>Compatibility</span>
+
+                        <strong id="reviewCompatibility">
+                            Pending
+                        </strong>
+
+                    </div>
+
+                    <div>
+
+                        <span>Version</span>
+
+                        <strong id="methodologyVersionNumber">
+                            Unapproved Draft
+                        </strong>
+
+                    </div>
+
+                </div>
+
+                <!-- Save Status -->
+
+                <div class="methodology-footer">
+
+                    <span id="methodologySaveStatus"
+                          role="status">
+                    </span>
+
+                    <button id="methodologyVersionHistoryButton"
+                            class="secondary-button"
+                            type="button">
+
+                        Version History
+
+                    </button>
+
+                </div>
+
+                <p id="methodologyApprovalMessage"
+                   role="status">
+                </p>
+
+                <div class="methodology-actions">
+
+                    <a href="diagrams.html"
+                       class="secondary-button">
+
+                        Back to Diagrams
+
+                    </a>
+
+                    <button id="approveMethodologyButton"
+                            class="primary-button"
+                            type="button"
+                            disabled>
+
+                        Approve &amp; Continue
+
+                    </button>
+
+                </div>
+
+            </section>
+
+        </section>
+
+    </main>
+
+    <!-- Version History Dialog -->
+
+    <dialog id="methodologyVersionHistoryDialog"
+            class="methodology-dialog">
+
+        <div class="methodology-card-header">
+
+            <h2>Version History</h2>
+
+            <button id="closeMethodologyHistoryButton"
+                    class="methodology-close-button"
+                    type="button"
+                    aria-label="Close">
+
+                &times;
+
+            </button>
+
+        </div>
+
+        <p>Previously approved methodology versions.</p>
+
+        <div id="methodologyVersionsList"></div>
+
+    </dialog>
+
+    <!-- Version Preview Dialog -->
+
+    <dialog id="methodologyVersionPreviewDialog"
+            class="methodology-dialog">
+
+        <div class="methodology-card-header">
+
+            <h2 id="methodologyVersionPreviewTitle">
+                Version Preview
+            </h2>
+
+            <button id="closeMethodologyPreviewButton"
+                    class="methodology-close-button"
+                    type="button"
+                    aria-label="Close">
+
+                &times;
+
+            </button>
+
+        </div>
+
+        <div id="methodologyVersionPreviewContent"></div>
+
+        <div class="methodology-actions">
+
+            <button id="restoreMethodologyVersionButton"
+                    class="primary-button"
+                    type="button"
+                    disabled>
+
+                Restore This Version
+
+            </button>
+
+        </div>
+
+    </dialog>
+
+    <script src="script.js"></script>
+    <script src="methodology.js"></script>
+
+</body>
+
+</html>

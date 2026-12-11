@@ -1,0 +1,443 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>SDLC Plan | IntelliSE</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="sdlc-page">
+
+    <header class="sdlc-header">
+        <a href="dashboard.html" class="sdlc-logo">
+            IntelliSE
+        </a>
+
+        <a href="dashboard.html" class="secondary-button">
+            Back to Dashboard
+        </a>
+    </header>
+
+    <main class="sdlc-container">
+
+        <!-- Page Title -->
+
+        <section class="sdlc-heading">
+            <h1>SDLC Plan</h1>
+
+            <p>
+                Generate, review, and refine your software
+                development life cycle plan.
+            </p>
+        </section>
+
+        <!-- Workflow Progress -->
+
+        <nav class="sdlc-progress">
+            <span class="completed">Requirements</span>
+            <span class="completed">SRS</span>
+            <span class="completed">Diagrams</span>
+            <span class="completed">Methodology</span>
+            <span class="active">SDLC Plan</span>
+        </nav>
+
+        <!-- Project Information -->
+
+        <section class="sdlc-card">
+
+            <h2>Project Information</h2>
+
+            <div class="sdlc-project-info">
+
+                <div>
+                    <h3>Project Name</h3>
+                    <p id="sdlcProjectName">—</p>
+                </div>
+
+                <div>
+                    <h3>Project Description</h3>
+                    <p id="sdlcProjectDescription">—</p>
+                </div>
+
+                <div>
+                    <h3>Approved Methodology</h3>
+                    <p id="sdlcMethodologyName">—</p>
+                </div>
+
+                <div>
+                    <h3>Methodology Status</h3>
+                    <span id="sdlcMethodologyStatus">
+                        Not Approved
+                    </span>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Locked Stage -->
+
+        <section id="sdlcLockedSection"
+                 class="sdlc-card"
+                 hidden>
+
+            <h2>SDLC Planning is Locked</h2>
+
+            <p>
+                You must approve the development methodology
+                before generating an SDLC Plan.
+            </p>
+
+            <a href="methodology.html"
+               class="secondary-button">
+                Back to Methodology
+            </a>
+
+        </section>
+
+        <!-- Project Duration -->
+
+        <section id="sdlcGenerationSection"
+                 class="sdlc-card"
+                 hidden>
+
+            <h2>Project Duration</h2>
+
+            <p>
+                Enter your expected project duration or let
+                AI estimate a suitable duration for your project.
+            </p>
+
+            <div class="sdlc-duration-options">
+
+                <label class="sdlc-duration-option">
+
+                    <input type="radio"
+                           name="durationMode"
+                           value="manual">
+
+                    <span>
+                        Enter Project Duration
+                    </span>
+
+                </label>
+
+                <div id="manualDurationSection" hidden>
+
+                    <label for="projectDurationWeeks">
+                        Project Duration (Weeks)
+                    </label>
+
+                    <input type="number"
+                           id="projectDurationWeeks"
+                           min="1"
+                           step="1"
+                           placeholder="Enter number of weeks">
+
+                </div>
+
+                <label class="sdlc-duration-option">
+
+                    <input type="radio"
+                           name="durationMode"
+                           value="estimated"
+                           checked>
+
+                    <span>
+                        Let AI Estimate the Duration
+                    </span>
+
+                </label>
+
+            </div>
+
+            <p id="sdlcDurationError"
+               class="sdlc-error-message"
+               role="alert"></p>
+
+            <button type="button"
+                    id="generateSdlcButton"
+                    class="primary-button">
+
+                Generate SDLC Plan
+
+            </button>
+
+        </section>
+
+        <!-- Loading -->
+
+        <section id="sdlcLoading"
+                 class="sdlc-card"
+                 role="status"
+                 hidden>
+
+            <div class="sdlc-spinner"></div>
+
+            <h2>Generating Your SDLC Plan...</h2>
+
+            <p>
+                Preparing project phases, activities,
+                deliverables, and estimated durations.
+            </p>
+
+        </section>
+
+        <!-- Generation Error -->
+
+        <section id="sdlcError"
+                 class="sdlc-card"
+                 hidden>
+
+            <h2>Unable to Generate SDLC Plan</h2>
+
+            <p id="sdlcErrorMessage"
+               role="alert"></p>
+
+            <button type="button"
+                    id="retrySdlcButton"
+                    class="secondary-button">
+
+                Try Again
+
+            </button>
+
+        </section>
+
+        <!-- SDLC Plan Editor -->
+
+        <section id="sdlcEditorSection" hidden>
+
+            <!-- Plan Summary -->
+
+            <section class="sdlc-card">
+
+                <div class="sdlc-section-header">
+
+                    <h2>Project Plan Overview</h2>
+
+                    <span id="sdlcStatus"
+                          class="sdlc-status">
+                        Draft
+                    </span>
+
+                </div>
+
+                <div class="sdlc-summary-grid">
+
+                    <div class="sdlc-summary-item">
+
+                        <span>Methodology</span>
+
+                        <strong id="sdlcPlanMethodology">
+                            —
+                        </strong>
+
+                    </div>
+
+                    <div class="sdlc-summary-item">
+
+                        <span>Total Duration</span>
+
+                        <strong id="sdlcTotalDuration">
+                            —
+                        </strong>
+
+                    </div>
+
+                    <div class="sdlc-summary-item">
+
+                        <span>Total Phases</span>
+
+                        <strong id="sdlcPhaseCount">
+                            —
+                        </strong>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Timeline -->
+
+            <section class="sdlc-card">
+
+                <h2>Project Timeline</h2>
+
+                <p>
+                    Estimated schedule for all development phases.
+                </p>
+
+                <div id="sdlcTimeline"
+                     class="sdlc-timeline">
+
+                    <!-- Timeline generated by JavaScript -->
+
+                </div>
+
+            </section>
+
+            <!-- Phase Details -->
+
+            <section class="sdlc-card">
+
+                <h2>Development Phases</h2>
+
+                <p id="sdlcEditingInstructions">
+                    Review and edit the objectives, activities,
+                    deliverables, and estimated duration of each phase.
+                    The phase structure and order cannot be changed.
+                </p>
+
+                <div id="sdlcRedistributionLoading"
+                     role="status"
+                     hidden>
+
+                    Redistributing phase durations...
+
+                </div>
+
+                <p id="sdlcRedistributionMessage"
+                   aria-live="polite"></p>
+
+                <div id="sdlcPhasesContainer">
+
+                    <!-- Phase editors generated by JavaScript -->
+
+                </div>
+
+            </section>
+
+            <!-- Review and Approval -->
+
+            <section class="sdlc-card">
+
+                <h2>Review and Approval</h2>
+
+                <div class="sdlc-review-info">
+
+                    <p>
+                        <strong>Status:</strong>
+                        <span id="sdlcReviewStatus">Draft</span>
+                    </p>
+
+                    <p>
+                        <strong>Total Project Duration:</strong>
+                        <span id="sdlcReviewDuration">—</span>
+                    </p>
+
+                    <p>
+                        <strong>Version:</strong>
+                        <span id="sdlcVersionNumber">
+                            Unapproved Draft
+                        </span>
+                    </p>
+
+                </div>
+
+                <p id="sdlcSaveStatus"
+                   aria-live="polite"></p>
+
+                <p id="sdlcApprovalMessage"
+                   aria-live="polite"></p>
+
+                <div class="sdlc-actions">
+
+                    <button type="button"
+                            id="sdlcVersionHistoryButton"
+                            class="secondary-button">
+
+                        Version History
+
+                    </button>
+
+                    <button type="button"
+                            id="approveSdlcButton"
+                            class="primary-button"
+                            disabled>
+
+                        Approve &amp; Continue
+
+                    </button>
+
+                </div>
+
+            </section>
+
+        </section>
+
+    </main>
+
+    <!-- Version History Dialog -->
+
+    <dialog id="sdlcVersionHistoryDialog"
+            class="sdlc-dialog">
+
+        <div class="sdlc-dialog-header">
+
+            <h2>SDLC Plan - Version History</h2>
+
+            <button type="button"
+                    id="closeSdlcHistoryButton"
+                    class="sdlc-close-button"
+                    aria-label="Close version history">
+
+                &times;
+
+            </button>
+
+        </div>
+
+        <div id="sdlcVersionsList"></div>
+
+    </dialog>
+
+    <!-- Version Preview Dialog -->
+
+    <dialog id="sdlcVersionPreviewDialog"
+            class="sdlc-dialog">
+
+        <div class="sdlc-dialog-header">
+
+            <h2 id="sdlcVersionPreviewTitle">
+                SDLC Plan Version
+            </h2>
+
+            <button type="button"
+                    id="closeSdlcPreviewButton"
+                    class="sdlc-close-button"
+                    aria-label="Close version preview">
+
+                &times;
+
+            </button>
+
+        </div>
+
+        <div id="sdlcVersionPreviewContent"></div>
+
+        <div class="sdlc-actions">
+
+            <button type="button"
+                    id="restoreSdlcVersionButton"
+                    class="primary-button">
+
+                Restore This Version
+
+            </button>
+
+        </div>
+
+    </dialog>
+
+    <script src="script.js"></script>
+    <script src="sdlc.js"></script>
+
+</body>
+</html>

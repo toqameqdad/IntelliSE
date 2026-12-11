@@ -12,57 +12,114 @@
 
     <header>
         <nav class="navbar">
+            <a href="./dashboard.html" class="logo">IntelliSE</a>
 
-            <a href="./dashboard.html" class="logo">
-                IntelliSE
+            <a href="./dashboard.html" class="primary-button">
+                Back to Dashboard
             </a>
-
-            <ul class="nav-links">
-                <li><a href="./dashboard.html">Dashboard</a></li>
-                <li><a href="./dashboard.html#projects">My Projects</a></li>
-            </ul>
-
-            <button id="logoutButton" class="primary-button">
-                Logout
-            </button>
-
         </nav>
     </header>
 
-    <main>
+    <main class="create-project-page">
 
-        <section class="get-started">
+        <section class="create-project-intro">
 
-            <h2>Create New Project</h2>
+            <span class="create-project-label">
+                YOUR PROJECT WORKSPACE
+            </span>
+
+            <h1>
+                Let's Build Something
+                <span>Great Together.</span>
+            </h1>
 
             <p>
-                Tell us about your software project.
-                IntelliSE will help you analyze your idea.
+                Every successful software project starts with a clear idea.
+                Tell us about yours, and let IntelliSE help you turn it
+                into a well-planned software solution.
             </p>
+
+        </section>
+
+        <section class="project-form-card">
+
+            <div class="project-form-heading">
+
+                <div>
+                    <span class="form-step">PROJECT INFORMATION</span>
+
+                    <h2 class="get-started-title">
+                        Create New Project
+                    </h2>
+
+                    <p>
+                        Provide the basic details of your software project.
+                    </p>
+                </div>
+
+               
+
+            </div>
 
             <form id="createProjectForm">
 
-                <label for="projectName">Project Name</label>
+                <div class="form-group">
 
-                <input
-                    type="text"
-                    id="projectName"
-                    placeholder="Enter your project name"
-                    required
-                >
+                    <label for="projectName">
+                        Project Name
+                    </label>
 
-                <label for="projectDescription">Project Description</label>
+                    <input
+                        type="text"
+                        id="projectName"
+                        name="projectName"
+                        placeholder="e.g. Smart Healthcare System"
+                        required
+                    >
 
-                <textarea
-                    id="projectDescription"
-                    placeholder="Describe your software project and its main idea..."
-                    rows="6"
-                    required
-                ></textarea>
+                    <span class="input-hint">
+                        Choose a clear and meaningful name for your project.
+                    </span>
 
-                <button type="submit" class="primary-button">
-                    Submit Project
-                </button>
+                </div>
+
+                <div class="form-group">
+
+                    <label for="projectDescription">
+                        Project Description
+                    </label>
+
+                    <textarea
+                        id="projectDescription"
+                        name="projectDescription"
+                        placeholder="Describe your project idea, its main purpose, the problem it solves, its main features, and its expected users..."
+                        required
+                    ></textarea>
+
+                    <span class="input-hint">
+                        Provide as much detail as possible to improve AI-generated results.
+                    </span>
+
+                </div>
+
+                <p id="formErrorMessage" class="error-message"></p>
+
+                <div class="form-actions">
+
+                    <button
+                        type="button"
+                        id="cancelProjectButton"
+                        class="secondary-button"
+                    >
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="primary-button">
+                        Create Project
+                        <span>→</span>
+                    </button>
+
+                </div>
 
             </form>
 
@@ -70,7 +127,12 @@
 
     </main>
 
+    <footer class="footer">
+        <p>© 2026 IntelliSE. All rights reserved.</p>
+    </footer>
+
     <script src="./script.js"></script>
 
 </body>
 </html>
+
