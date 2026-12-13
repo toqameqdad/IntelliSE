@@ -19,9 +19,16 @@ public class AuthService : IAuthService
         _jwtTokenGenerator = jwtTokenGenerator;
     }
 
-    public async Task<AuthUserDto> RegisterAsync(RegisterRequestDto request,CancellationToken cancellationToken = default)
+    public async Task<LoginResponseDto> RegisterAsync(RegisterRequestDto request,CancellationToken cancellationToken = default)
     {
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        var fullName = request.FullName.Trim();
+        var nameParts = fullName.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+
+        if (nameParts.Length == 0)
+        {
+            throw new ArgumentException("Full name is required.", nameof(request));
+        }
 
         var existingUser = await _userRepository.GetByEmailAsync(normalizedEmail,cancellationToken);
 
@@ -32,8 +39,8 @@ public class AuthService : IAuthService
 
         var user = new User
         {
-            FirstName = request.FirstName.Trim(),
-            LastName = request.LastName.Trim(),
+            FirstName = nameParts[0],
+            LastName = nameParts.Length > 1 ? nameParts[1].Trim() : string.Empty,
             Email = normalizedEmail,
             Role = UserRole.RegisteredUser,
             IsActive = true,
@@ -45,7 +52,14 @@ public class AuthService : IAuthService
         await _userRepository.AddAsync(user, cancellationToken);
         await _userRepository.SaveChangesAsync(cancellationToken);
 
-        return MapUser(user);
+        var generatedToken = _jwtTokenGenerator.GenerateToken(user);
+
+        return new LoginResponseDto
+        {
+            AccessToken = generatedToken.AccessToken,
+            ExpiresAt = generatedToken.ExpiresAt,
+            User = MapUser(user)
+        };
     }
 
     public async Task<LoginResponseDto> LoginAsync(LoginRequestDto request,CancellationToken cancellationToken = default)

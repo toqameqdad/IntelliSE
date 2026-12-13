@@ -397,3 +397,7 @@ dist/
 # Operating System
 .DS_Store
 Thumbs.db
+**/Properties/PublishProfiles/*.pubxml
+**/Properties/PublishProfiles/*.pubxml.user
+/backend/IntelliSE-Backend.zip
+/backend/publish-monsterasp/

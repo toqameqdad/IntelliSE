@@ -156,7 +156,7 @@ namespace IntelliSE.Infrastructure.Migrations
                             FirstName = "Etaf",
                             IsActive = true,
                             LastName = "Amjad",
-                            PasswordHash = "AQAAAAIAAYagAAAAEOOxzoTpN4QWwSI/7o4Oq2ha1JQw1mynpSpifxU/WBuetrOEkMrP2x2QoCW6bvWpyA==",
+                            PasswordHash = "AQAAAAIAAYagAAAAEJR+fXyl3PR5f8+3szCHnUaskN3dDhmXujUXaBk+3Ur4IH8nN8/M8hc6MrXuoXhxhQ==",
                             Role = 2
                         });
                 });

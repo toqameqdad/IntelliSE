@@ -54,7 +54,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
     FirstName = "Etaf",
     LastName = "Amjad",
     Email = "etaf@intellise.com",
-    PasswordHash = "AQAAAAIAAYagAAAAEOOxzoTpN4QWwSI/7o4Oq2ha1JQw1mynpSpifxU/WBuetrOEkMrP2x2QoCW6bvWpyA==",
+    PasswordHash = "AQAAAAIAAYagAAAAEJR+fXyl3PR5f8+3szCHnUaskN3dDhmXujUXaBk+3Ur4IH8nN8/M8hc6MrXuoXhxhQ==",
     Role = UserRole.Admin,
     IsActive = true,
     CreatedAtUtc = new DateTime(
