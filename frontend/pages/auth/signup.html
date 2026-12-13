@@ -1,0 +1,182 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up | IntelliSE</title>
+    <link rel="stylesheet" href="/shared/styles/design-tokens.css">
+    <link rel="stylesheet" href="/shared/styles/app.css">
+    <link rel="stylesheet" href="/shared/styles/auth-feedback.css">
+    <link rel="stylesheet" href="/shared/styles/auth-mascot.css">
+    <link rel="stylesheet" href="/shared/styles/auth-reference.css">
+</head>
+
+<body class="auth-page signup-page">
+
+    <main class="auth-main">
+
+        <section class="auth-container">
+
+            <section class="auth-info auth-visual" aria-label="Your IntelliSE project journey">
+                <a class="auth-brand" href="/index.html"><img class="intellise-logo" src="/assets/images/intellise-logo.svg" alt="IntelliSE"></a>
+                <div class="auth-label-row"><div class="auth-stars" aria-hidden="true"><svg class="privacy-star" viewBox="0 0 48 48"><path fill="#a958db" d="M24 1 28 17 45 12 33 24 46 36 29 31 24 47 19 31 2 36 15 24 2 12 20 17z"/><ellipse class="eye" cx="19" cy="24" rx="1.8" ry="2.7" fill="#35115f"/><ellipse class="eye" cx="29" cy="24" rx="1.8" ry="2.7" fill="#35115f"/><path d="M20 31q4 4 8 0" fill="none" stroke="#35115f" stroke-width="1.8"/></svg><svg class="privacy-star" viewBox="0 0 48 48"><path fill="#c177ed" d="M24 1 28 17 45 12 33 24 46 36 29 31 24 47 19 31 2 36 15 24 2 12 20 17z"/><ellipse class="eye" cx="19" cy="24" rx="1.8" ry="2.7" fill="#35115f"/><ellipse class="eye" cx="29" cy="24" rx="1.8" ry="2.7" fill="#35115f"/><path d="M20 31q4 4 8 0" fill="none" stroke="#35115f" stroke-width="1.8"/></svg></div><span class="auth-label">✦ &nbsp; AI-Powered Software Engineering</span></div>
+                <h1>Start Your<br>Journey with<br><span>IntelliSE</span></h1>
+                <p>Turn your software ideas into<br>well-structured, AI-assisted<br>projects.</p>
+                <div class="auth-journey-art" aria-hidden="true"><div class="auth-journey-scene"><img class="auth-journey-image" src="/assets/images/auth-journey.webp" alt=""><svg class="journey-light-overlay" viewBox="0 0 1448 1086" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="journeyLightGradient" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#fff3a8"/><stop offset="18%" stop-color="#eaa0ff"/><stop offset="58%" stop-color="#bd5af4"/><stop offset="100%" stop-color="#fff0c2"/></linearGradient><filter id="journeyLightGlow" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="7" result="wideGlow"/><feColorMatrix in="wideGlow" type="matrix" values="0.7 0 0 0 0.25 0 0.45 0 0 0.02 0 0 1 0 0.45 0 0 0 0.9 0" result="violetGlow"/><feGaussianBlur in="SourceGraphic" stdDeviation="2" result="softCore"/><feMerge><feMergeNode in="violetGlow"/><feMergeNode in="softCore"/><feMergeNode in="SourceGraphic"/></feMerge></filter><radialGradient id="summitGoldGlow"><stop offset="0%" stop-color="#fff8c9" stop-opacity=".98"/><stop offset="30%" stop-color="#ffd56d" stop-opacity=".78"/><stop offset="68%" stop-color="#ffb52e" stop-opacity=".3"/><stop offset="100%" stop-color="#ffb52e" stop-opacity="0"/></radialGradient></defs><path class="journey-progress-path" pathLength="100" d="M 208 914 C 258 873 296 852 361 841 C 422 830 483 824 531 810 C 566 800 563 778 540 754 C 515 728 508 714 535 698 C 576 674 651 675 720 666 C 771 659 800 645 798 621 C 796 597 778 587 787 568 C 800 541 876 548 928 531 C 967 519 977 497 950 480 C 927 465 956 451 1007 445 C 982 406 957 369 938 331 C 921 297 907 260 900 224"/><circle class="summit-peak-glow" cx="900" cy="224" r="112"/></svg><div class="summit-celebration" id="summitCelebration" role="status" aria-label="Your journey begins!" hidden><svg class="summit-flag-art" viewBox="0 0 42 58" aria-hidden="true"><path class="summit-flag-pole" d="M8 55V5"/><path class="summit-flag-cloth" d="M9 7C19 1 25 12 38 7V25C26 30 19 20 9 26Z"/></svg><span class="summit-message">Your journey begins!</span></div><div class="journey-station-label station-requirements"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6M9 16h6"/></svg><small>Requirements</small></div><div class="journey-station-label station-srs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h2m2 0h3M9 16h2m2 0h3"/></svg><small>SRS</small></div><div class="journey-station-label station-diagrams"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m11 7-4 8m6-8 4 8M8.5 18h7"/></svg><small>Diagrams</small></div><div class="journey-station-label station-methodology"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg><small>Methodology</small></div><div class="journey-station-label station-sdlc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16M8 14h2m4 0h2m-8 4h2m4 0h2"/></svg><small>SDLC Plan</small></div></div><div class="auth-mascot-slot" aria-hidden="true"></div><div class="privacy-demo" role="img" aria-label="Mascot privacy states: eyes open before typing, eyes closed while typing, and hands covering the eyes when the password is shown"></div></div></div>
+            </section>
+
+            <div class="auth-form-container">
+
+                <nav class="auth-tabs" aria-label="Authentication"><a href="/pages/auth/login.html">Login</a><a class="active" aria-current="page" href="/pages/auth/signup.html">Sign Up</a></nav>
+                <div class="auth-heading"><h2>Create Your Account</h2><p>Start your software engineering journey<br>with IntelliSE.</p></div>
+
+                <form id="signupForm" novalidate>
+
+                    <div class="form-group">
+                        <label for="fullName">Full Name</label>
+                        <input
+                            type="text"
+                            id="fullName"
+                            aria-invalid="false"
+                            aria-describedby="fullNameFeedback"
+                            placeholder="Enter your full name"
+                            autocomplete="name"
+                            required
+                        >
+                        <p id="fullNameFeedback" class="field-feedback" hidden></p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email Address</label>
+                        <input
+                            type="email"
+                            id="email"
+                            aria-invalid="false"
+                            aria-describedby="emailFeedback"
+                            placeholder="Enter your email address"
+                            autocomplete="email"
+                            required
+                        >
+                        <p id="emailFeedback" class="field-feedback" hidden></p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Password</label>
+
+                        <div class="password-wrapper">
+                            <input
+                                type="password"
+                                id="password"
+                                aria-label="Password"
+                                aria-invalid="false"
+                                aria-describedby="passwordFeedback"
+                                placeholder="Create a password"
+                                autocomplete="new-password"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                class="password-toggle"
+                                id="togglePassword"
+                                aria-label="Show password"
+                                aria-pressed="false"
+                            >
+                                <span class="visually-hidden">Show password</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/><path class="eye-slash" d="m4 4 16 16"/></svg>
+                            </button>
+                        </div>
+                        <p id="passwordFeedback" class="field-feedback" hidden></p>
+                    </div>
+                    <div class="password-strength" aria-live="polite">Password strength: <strong id="strengthLabel">Not entered</strong><div class="password-strength-track"><span id="strengthFill"></span></div></div>
+
+                    <div class="form-group">
+                        <label for="confirmPassword">Confirm Password</label>
+
+                        <div class="password-wrapper">
+                            <input
+                                type="password"
+                                id="confirmPassword"
+                                aria-label="Confirm password"
+                                aria-invalid="false"
+                                aria-describedby="confirmPasswordFeedback"
+                                placeholder="Confirm your password"
+                                autocomplete="new-password"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                class="password-toggle"
+                                id="toggleConfirmPassword"
+                                aria-label="Show confirm password"
+                                aria-pressed="false"
+                            >
+                                <span class="visually-hidden">Show confirm password</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/><path class="eye-slash" d="m4 4 16 16"/></svg>
+                            </button>
+                        </div>
+                        <p id="confirmPasswordFeedback" class="field-feedback" hidden></p>
+                    </div>
+
+                    <div class="form-group terms-group">
+
+                        <input
+                            type="checkbox"
+                            id="terms"
+                            aria-invalid="false"
+                            aria-describedby="termsFeedback"
+                            required
+                        >
+
+                        <label for="terms">
+                            I agree to the terms and conditions
+                        </label>
+
+                        <p id="termsFeedback" class="field-feedback" hidden></p>
+
+                    </div>
+
+                    <div id="signupSuccess" class="signup-success" role="status" hidden>Your journey begins!</div>
+                    <div id="authFeedback" class="intellise-alert" role="alert" aria-live="assertive" hidden></div>
+                    <button type="submit" class="primary-button auth-submit">
+                        Create Account
+                    </button>
+
+                </form>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="/shared/utils/routes.js"></script>
+    <script src="/shared/services/api-client.js"></script>
+    <script src="/shared/services/auth-service.js"></script>
+    <script src="/shared/components/feedback.js"></script>
+    <script src="/pages/auth/signup.js"></script>
+
+    <script>
+        const passwordInput = document.getElementById("password");
+        const strengthLabel = document.getElementById("strengthLabel");
+        const strengthFill = document.getElementById("strengthFill");
+        const journey = document.querySelector(".auth-visual");
+        passwordInput.addEventListener("input", function () {
+            const value = passwordInput.value;
+            let score = 0;
+            if (value.length >= 8) score++;
+            if (/[A-Za-z]/.test(value) && /[0-9]/.test(value)) score++;
+            if (value.length >= 12) score++;
+            if (/[A-Z]/.test(value) && /[^A-Za-z0-9]/.test(value)) score++;
+            const labels = ["Not entered", "Weak", "Fair", "Strong", "Very strong"];
+            strengthLabel.textContent = labels[value ? Math.max(score, 1) : 0];
+            strengthFill.style.width = `${score * 25}%`;
+            journey.dataset.journeyStrength = value ? String(score + 1) : "0";
+        });
+
+    </script>
+    <script src="/shared/components/auth-mascot.js"></script>
+
+</body>
+</html>

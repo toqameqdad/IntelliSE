@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | IntelliSE</title>
+    <link rel="stylesheet" href="/shared/styles/design-tokens.css">
+    <link rel="stylesheet" href="/shared/styles/app.css">
+    <link rel="stylesheet" href="/shared/styles/auth-feedback.css">
+    <link rel="stylesheet" href="/shared/styles/auth-mascot.css">
+    <link rel="stylesheet" href="/shared/styles/auth-reference.css">
+</head>
+
+<body class="auth-page login-page">
+
+    <main class="auth-main">
+
+        <section class="auth-container">
+
+            <section class="auth-info auth-visual" aria-label="The IntelliSE software project journey">
+                <a class="auth-brand" href="/index.html"><img class="intellise-logo" src="/assets/images/intellise-logo.svg" alt="IntelliSE"></a>
+                <div class="auth-label-row">
+                    <div class="auth-stars" aria-hidden="true">
+                        <svg class="privacy-star" viewBox="0 0 48 48"><path fill="#a958db" d="M24 1 28 17 45 12 33 24 46 36 29 31 24 47 19 31 2 36 15 24 2 12 20 17z"/><ellipse class="eye" cx="19" cy="24" rx="1.8" ry="2.7" fill="#35115f"/><ellipse class="eye" cx="29" cy="24" rx="1.8" ry="2.7" fill="#35115f"/><path d="M20 31q4 4 8 0" fill="none" stroke="#35115f" stroke-width="1.8" stroke-linecap="round"/><path class="privacy-cloud" d="M11 25q-2-5 3-6 2-6 7-3 4-5 8 0 5-2 7 3 5 2 1 7H15q-5 0-4-1" fill="#fff" stroke="#d9b6ee" stroke-width="1.5"/></svg>
+                        <svg class="privacy-star" viewBox="0 0 48 48"><path fill="#c177ed" d="M24 1 28 17 45 12 33 24 46 36 29 31 24 47 19 31 2 36 15 24 2 12 20 17z"/><ellipse class="eye" cx="19" cy="24" rx="1.8" ry="2.7" fill="#35115f"/><ellipse class="eye" cx="29" cy="24" rx="1.8" ry="2.7" fill="#35115f"/><path d="M20 31q4 4 8 0" fill="none" stroke="#35115f" stroke-width="1.8" stroke-linecap="round"/><path class="privacy-cloud" d="M11 25q-2-5 3-6 2-6 7-3 4-5 8 0 5-2 7 3 5 2 1 7H15q-5 0-4-1" fill="#fff" stroke="#d9b6ee" stroke-width="1.5"/></svg>
+                    </div>
+                    <span class="auth-label">✦ &nbsp; AI-Powered Software Engineering</span>
+                </div>
+                <h1>Start Your<br>Journey with<br><span>IntelliSE</span></h1>
+                <p>Turn your software ideas into<br>well-structured, AI-assisted<br>projects.</p>
+                <div class="auth-journey-art" aria-hidden="true">
+                    <div class="auth-journey-scene"><img class="auth-journey-image" src="/assets/images/auth-journey.webp" alt="">
+                    <div class="journey-station-label station-requirements"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6M9 16h6"/></svg><small>Requirements</small></div>
+                    <div class="journey-station-label station-srs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h2m2 0h3M9 16h2m2 0h3"/></svg><small>SRS</small></div>
+                    <div class="journey-station-label station-diagrams"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m11 7-4 8m6-8 4 8M8.5 18h7"/></svg><small>Diagrams</small></div>
+                    <div class="journey-station-label station-methodology"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg><small>Methodology</small></div>
+                    <div class="journey-station-label station-sdlc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16M8 14h2m4 0h2m-8 4h2m4 0h2"/></svg><small>SDLC Plan</small></div></div>
+                    <div class="auth-mascot-slot" aria-hidden="true"></div><div class="privacy-demo" role="img" aria-label="Mascot privacy states: eyes open before typing, eyes closed while typing, and hands covering the eyes when the password is shown"></div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="auth-form-container">
+
+                <nav class="auth-tabs" aria-label="Authentication">
+                    <a class="active" aria-current="page" href="/pages/auth/login.html">Login</a>
+                    <a href="/pages/auth/signup.html">Sign Up</a>
+                </nav>
+                <div class="auth-heading">
+                    <h2>Welcome Back!</h2>
+                    <p>Continue your software engineering journey<br>with IntelliSE.</p>
+                </div>
+
+                <form id="loginForm" novalidate>
+
+                    <div class="form-group">
+                        <input
+                                type="email"
+                            id="email"
+                                aria-label="Email address"
+                            aria-invalid="false"
+                            aria-describedby="emailFeedback"
+                                placeholder="Enter your email address"
+                            autocomplete="email"
+                            required
+                        >
+                        <p id="emailFeedback" class="field-feedback" hidden></p>
+                    </div>
+
+                    <div class="form-group">
+
+                        <div class="password-wrapper">
+                            <input
+                                type="password"
+                                id="password"
+                                aria-label="Password"
+                                aria-invalid="false"
+                                aria-describedby="passwordFeedback"
+                                placeholder="Enter your password"
+                                autocomplete="current-password"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                class="password-toggle"
+                                id="togglePassword"
+                                aria-label="Show password"
+                                aria-pressed="false"
+                            >
+                                <span class="visually-hidden">Show password</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/><path class="eye-slash" d="m4 4 16 16"/></svg>
+                            </button>
+                        </div>
+                        <p id="passwordFeedback" class="field-feedback" hidden></p>
+                    </div>
+
+                    <div class="auth-options">
+
+                        <label class="remember-option">
+                            <input type="checkbox" id="rememberMe">
+                            <span>Remember me</span>
+                        </label>
+
+                        <a href="#" class="forgot-password" id="forgotPasswordLink">
+                            Forgot Password?
+                        </a>
+
+                    </div>
+
+                    <div id="authFeedback" class="intellise-alert" role="alert" aria-live="assertive" hidden></div>
+                    <button type="submit" class="primary-button auth-submit">
+                        Log In <span aria-hidden="true">→</span>
+                    </button>
+
+                </form>
+
+            </div>
+
+        </section>
+
+        <dialog id="forgotPasswordDialog" class="admin-dialog">
+
+            <h2>Reset Password</h2>
+
+            <p>Enter your registered email address to request a password reset link.</p>
+
+            <form id="forgotPasswordForm">
+
+                <div class="form-group">
+                    <label for="resetEmail">Email Address</label>
+                    <input
+                        type="email"
+                        id="resetEmail"
+                        placeholder="Enter your email address"
+                        autocomplete="email"
+                        required
+                    >
+                </div>
+
+                <p id="resetMessage" role="status" hidden></p>
+
+                <div class="admin-dialog-actions">
+
+                    <button
+                        type="button"
+                        id="closeResetDialog"
+                        class="admin-secondary-button"
+                    >
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="primary-button">
+                        Send Reset Link
+                    </button>
+
+                </div>
+
+            </form>
+
+        </dialog>
+
+    </main>
+
+    <script src="/shared/utils/routes.js"></script>
+    <script src="/shared/services/api-client.js"></script>
+    <script src="/shared/services/auth-service.js"></script>
+    <script src="/shared/components/feedback.js"></script>
+    <script src="/pages/auth/login.js"></script>
+
+    <script>
+        const resetDialog = document.getElementById("forgotPasswordDialog");
+        const resetForm = document.getElementById("forgotPasswordForm");
+        const resetMessage = document.getElementById("resetMessage");
+
+        document.getElementById("forgotPasswordLink").addEventListener("click", function (event) {
+            event.preventDefault();
+
+            resetForm.reset();
+            resetMessage.hidden = true;
+
+            document.getElementById("resetEmail").value =
+                document.getElementById("email").value;
+
+            resetDialog.showModal();
+        });
+
+        document.getElementById("closeResetDialog").addEventListener("click", function () {
+            resetDialog.close();
+        });
+
+        resetForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            resetMessage.textContent =
+                "Password reset service is not connected yet.";
+
+            resetMessage.hidden = false;
+        });
+    </script>
+    <script src="/shared/components/auth-mascot.js"></script>
+
+</body>
+</html>
