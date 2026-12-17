@@ -186,11 +186,107 @@ if (projectsChanged) {
 }
 
 if (currentUserEmail) {
-    projects = allProjects.filter(function(project) {
-        return project.ownerEmail &&
-            project.ownerEmail.toLowerCase() === currentUserEmail;
-    });
+    // Server-owned projects are loaded below. Browser storage is not an
+    // authoritative source for project ownership or existence.
 }
+
+function mapProject(project) {
+    return {
+        id: project.id,
+        projectName: project.name,
+        projectDescription: project.description,
+        createdAt: project.createdAtUtc,
+        status: project.workflowState || "RequirementsDraft",
+        workflowState: project.workflowState || "RequirementsDraft"
+    };
+}
+
+function projectPageUrl(page, projectId) {
+    if (typeof window.IntelliSERoutes.projectUrl === "function") {
+        return window.IntelliSERoutes.projectUrl(page, projectId);
+    }
+    const id = String(projectId ?? "");
+    if (!/^\d+$/.test(id) || Number(id) < 1) throw new TypeError("A valid project ID is required.");
+    return `${page}?projectId=${encodeURIComponent(id)}`;
+}
+
+function loadProjectFromApi(projectId) {
+    if (typeof window.IntelliSERoutes.loadProject === "function") {
+        return window.IntelliSERoutes.loadProject(projectId);
+    }
+    const id = String(projectId ?? "");
+    if (!/^\d+$/.test(id) || Number(id) < 1) throw new TypeError("A valid project ID is required.");
+    return window.IntelliSEApi.request(`/api/projects/${encodeURIComponent(id)}`);
+}
+
+function showProjectLoadError(error) {
+    const status = Number(error?.status) || 0;
+    let detail = error?.message || "Unexpected response from the server.";
+    if (status === 401) detail = "Your session has expired. Sign in again to load your projects.";
+    else if (status === 403) detail = "Your account is not permitted to load these projects.";
+    else if (status) detail = `The API returned HTTP ${status}. ${detail}`;
+    if (projectsList) projectsList.innerHTML = `<p role="alert">Unable to load projects. ${detail}</p>`;
+    if (projectCount) projectCount.textContent = "Unavailable";
+    ["metricProjects", "metricCompleted", "metricProgress"].forEach(id => {
+        const metric = document.getElementById(id);
+        if (metric) metric.textContent = "—";
+    });
+    const next = document.getElementById("journeyNextStep");
+    if (next) next.textContent = "Unable to load your projects. Refresh to try again.";
+}
+
+// The API owns project records. localStorage retains only the current selection
+// and legacy UI preferences; it is never used to authorize or load project data.
+async function refreshOwnedProjects() {
+    if (!window.IntelliSEApi) return;
+    let rows;
+    try {
+        rows = await window.IntelliSEApi.request("/api/projects");
+    } catch (error) {
+        console.error("Unable to load owned projects.", error);
+        showProjectLoadError(error);
+        return;
+    }
+    if (!Array.isArray(rows)) {
+        const error = new Error("The projects endpoint returned an unexpected response format.");
+        console.error(error);
+        showProjectLoadError(error);
+        return;
+    }
+
+    projects = rows.map(mapProject);
+    allProjects = projects.slice();
+    try {
+        displayProjects();
+    } catch (error) {
+        console.error("Projects loaded, but dashboard rendering failed.", error);
+        showProjectLoadError(new Error("Projects were received, but the Dashboard could not render them."));
+    }
+}
+
+// A workflow URL carries the selected ID so refreshes and copied links can
+// restore the same project. The authenticated API verifies ownership each time.
+const projectContextReady = (async () => {
+    if (!workflowPages.includes(currentPage)) return null;
+    const authenticatedUser = await window.IntelliSEReady;
+    if (!authenticatedUser) return null;
+    const requestedId = new URLSearchParams(location.search).get("projectId");
+    const storedSelection = getStoredData("selectedIntelliSEProject", null);
+    const projectId = requestedId || storedSelection?.id;
+    if (!/^\d+$/.test(String(projectId || "")) || Number(projectId) < 1) return null;
+
+    try {
+        const response = await loadProjectFromApi(projectId);
+        const project = mapProject(response);
+        projects = [project];
+        allProjects = [project];
+        localStorage.setItem("selectedIntelliSEProject", JSON.stringify(project));
+        return project;
+    } catch (error) {
+        return null;
+    }
+})();
+window.IntelliSEProjectContextReady = projectContextReady;
 
 
 /* 12. Project Completion Validation */
@@ -357,11 +453,8 @@ function isProjectCompleted(projectId) {
 /* 13. Central Project Lock */
 
 function getOwnedProject(projectId) {
-    return allProjects.find(function(project) {
-        return String(project.id) === String(projectId) &&
-            project.ownerEmail &&
-            project.ownerEmail.toLowerCase() === currentUserEmail;
-    });
+    // `projects` is populated by GET /api/projects; ownership is enforced by the API.
+    return projects.find(project => String(project.id) === String(projectId));
 }
 
 function getSelectedOwnedProject() {
@@ -391,7 +484,7 @@ function redirectLockedProject(projectId) {
         JSON.stringify(project)
     );
 
-    window.location.replace(window.IntelliSERoutes.workspace);
+    window.location.replace(projectPageUrl(window.IntelliSERoutes.workspace, project.id));
 
     return true;
 }
@@ -403,16 +496,38 @@ function protectCompletedProjectPages() {
 
     const project = getSelectedOwnedProject();
 
-    if (!project) {
-        window.location.replace(window.IntelliSERoutes.dashboard);
-        return true;
-    }
+    if (!project) return false;
 
     return redirectLockedProject(project.id);
 }
 
-let workflowPageRedirecting =
-    protectCompletedProjectPages();
+let workflowPageRedirecting = false;
+if (workflowPages.includes(currentPage)) {
+    projectContextReady.then(project => {
+        if (!project) {
+            workflowPageRedirecting = true;
+            const error = document.getElementById("workspaceErrorMessage") ||
+                document.getElementById("approvalMessage");
+            if (error) error.textContent = "This project is unavailable or you do not have access to it. Return to the dashboard and choose one of your projects.";
+            const errorSection = document.getElementById("workspaceErrorSection");
+            if (errorSection) errorSection.hidden = false;
+            else if (!error) {
+                const section = document.createElement("section");
+                section.className = "project-context-error";
+                section.setAttribute("role", "alert");
+                const message = document.createElement("p");
+                message.textContent = "This project is unavailable or you do not have access to it.";
+                const link = document.createElement("a");
+                link.href = window.IntelliSERoutes.dashboard;
+                link.textContent = "Return to Dashboard";
+                section.append(message, link);
+                document.querySelector("main")?.prepend(section);
+            }
+            return;
+        }
+        workflowPageRedirecting = protectCompletedProjectPages();
+    });
+}
 
 function preventLockedWorkflowInteraction(event) {
     if (!workflowPages.includes(currentPage)) {
@@ -530,6 +645,7 @@ function displayProjects() {
     projectCount.textContent =
         projects.length +
         (projects.length === 1 ? " Project" : " Projects");
+    updateDashboardOverview();
 
     if (projects.length === 0) {
         projectsList.innerHTML = `
@@ -576,14 +692,6 @@ function displayProjects() {
         projectTitle.textContent =
             project.projectName || "Untitled Project";
 
-        const projectDescription = document.createElement("p");
-
-        projectDescription.className = "project-description";
-
-        projectDescription.textContent =
-            project.projectDescription ||
-            "No description available.";
-
         const projectMeta = document.createElement("div");
 
         projectMeta.className = "project-meta";
@@ -592,7 +700,7 @@ function displayProjects() {
 
         projectStatus.className = "project-status";
 
-        projectStatus.textContent = completed ? "Completed" : (project.status === "Outdated" ? "Outdated" : "In Progress");
+        projectStatus.textContent = completed ? "Completed" : (project.workflowState === "RequirementsApproved" ? "Requirements Approved" : (project.status === "Outdated" ? "Outdated" : "In Progress"));
 
         if (completed) {
             projectStatus.style.backgroundColor = "#e8f5ec";
@@ -648,12 +756,32 @@ function displayProjects() {
         projectActions.appendChild(deleteButton);
 
         projectCard.appendChild(projectTitle);
-        projectCard.appendChild(projectDescription);
         projectCard.appendChild(projectMeta);
         projectCard.appendChild(projectActions);
 
         projectsList.appendChild(projectCard);
     });
+}
+
+function updateDashboardOverview() {
+    const total = document.getElementById("metricProjects");
+    if (!total) return;
+    const completed = projects.filter(project => isProjectCompleted(project.id)).length;
+    const stats = typeof window.IntelliSERoutes.dashboardStats === "function"
+        ? window.IntelliSERoutes.dashboardStats(projects, isProjectCompleted)
+        : {
+            projects: projects.length,
+            completed,
+            inProgress: projects.length - completed,
+            journeyMessage: projects.length
+                ? "Open one of your projects to continue its next available workflow stage."
+                : "Create a project to begin your software engineering journey."
+        };
+    total.textContent = String(stats.projects);
+    document.getElementById("metricCompleted").textContent = String(stats.completed);
+    document.getElementById("metricProgress").textContent = String(stats.inProgress);
+    const next = document.getElementById("journeyNextStep");
+    if (next) next.textContent = stats.journeyMessage;
 }
 
 
@@ -666,16 +794,27 @@ const editProjectId = new URLSearchParams(
 if (createProjectForm) {
 
     if (editProjectId) {
-        const projectToEdit = getOwnedProject(editProjectId);
-
-        if (!projectToEdit) {
-            alert("Project not found.");
-            window.location.replace(window.IntelliSERoutes.dashboard);
-
-        } else if (isProjectLocked(projectToEdit.id)) {
-            redirectLockedProject(projectToEdit.id);
-
-        } else {
+        (async () => {
+            let projectToEdit = getOwnedProject(editProjectId);
+            if (!projectToEdit && /^\d+$/.test(editProjectId)) {
+                try {
+                    projectToEdit = mapProject(await loadProjectFromApi(editProjectId));
+                    projects = [projectToEdit];
+                } catch {
+                    projectToEdit = null;
+                }
+            }
+            if (!projectToEdit) {
+                if (formErrorMessage) {
+                    formErrorMessage.textContent = "Project not found or you do not have access to it.";
+                    formErrorMessage.style.display = "block";
+                }
+                return;
+            }
+            if (isProjectLocked(projectToEdit.id)) {
+                redirectLockedProject(projectToEdit.id);
+                return;
+            }
             projectNameInput.value =
                 projectToEdit.projectName || "";
 
@@ -699,10 +838,10 @@ if (createProjectForm) {
             if (submitButton) {
                 submitButton.textContent = "Save Changes";
             }
-        }
+        })();
     }
 
-    createProjectForm.addEventListener("submit", function(event) {
+    createProjectForm.addEventListener("submit", async function(event) {
         event.preventDefault();
 
         if (!currentUserEmail) {
@@ -720,15 +859,15 @@ if (createProjectForm) {
         const projectDescription =
             projectDescriptionInput.value.trim();
 
-        if (!projectName || !projectDescription) {
+        if (projectName.length < 2 || projectName.length > 200 || projectDescription.length < 20 || projectDescription.length > 10000) {
             if (formErrorMessage) {
                 formErrorMessage.textContent =
-                    "Please complete all project information.";
+                    "Enter a project name (2–200 characters) and a description (20–10,000 characters).";
 
                 formErrorMessage.style.display = "block";
 
             } else {
-                alert("Please complete all project information.");
+                window.IntelliSEFeedback?.showToast("Enter a project name (2–200 characters) and a description (20–10,000 characters).", "error");
             }
 
             return;
@@ -743,7 +882,7 @@ if (createProjectForm) {
             const project = getOwnedProject(editProjectId);
 
             if (!project) {
-                alert("Project not found.");
+                window.IntelliSEFeedback?.showToast("Project not found.", "error");
                 window.location.href = window.IntelliSERoutes.dashboard;
                 return;
             }
@@ -753,10 +892,16 @@ if (createProjectForm) {
                 return;
             }
 
+            try {
+                await window.IntelliSEApi.request(`/api/projects/${encodeURIComponent(project.id)}`, {
+                    method: "PUT", body: JSON.stringify({ name: projectName, description: projectDescription })
+                });
+            } catch (error) {
+                if (formErrorMessage) formErrorMessage.textContent = error.message;
+                return;
+            }
             project.projectName = projectName;
             project.projectDescription = projectDescription;
-
-            saveProjects();
 
             const storedProject = getStoredData(
                 "selectedIntelliSEProject",
@@ -773,30 +918,26 @@ if (createProjectForm) {
                 );
             }
 
-            alert("Project updated successfully!");
+            window.IntelliSEFeedback?.showToast("Project updated successfully!", "success");
 
             window.location.href = window.IntelliSERoutes.dashboard;
             return;
         }
 
-        const newProject = {
-            id: Date.now().toString(),
-            ownerEmail: currentUserEmail,
-            projectName: projectName,
-            projectDescription: projectDescription,
-            createdAt: new Date().toISOString(),
-            status: "New Project"
-        };
-
-        allProjects.push(newProject);
-
-        projects.push(newProject);
-
-        saveProjects();
-
-        alert("Your project has been created successfully!");
-
-        window.location.href = window.IntelliSERoutes.dashboard;
+        const submitButton = createProjectForm.querySelector('[type="submit"]');
+        if (submitButton) { submitButton.disabled = true; submitButton.dataset.originalText = submitButton.textContent; submitButton.textContent = "Creating…"; }
+        try {
+            const created = await window.IntelliSEApi.request("/api/projects", {
+                method: "POST", body: JSON.stringify({ name: projectName, description: projectDescription })
+            });
+            const newProject = { id: created.id, projectName: created.name, projectDescription: created.description, createdAt: created.createdAtUtc, status: "RequirementsDraft" };
+            localStorage.setItem("selectedIntelliSEProject", JSON.stringify(newProject));
+            window.location.href = window.IntelliSERoutes.requirements;
+        } catch (error) {
+            if (formErrorMessage) { formErrorMessage.textContent = error.message; formErrorMessage.style.display = "block"; }
+            else window.IntelliSEFeedback?.showToast(error.message, "error");
+            if (submitButton) { submitButton.disabled = false; submitButton.textContent = submitButton.dataset.originalText || "Create Project"; }
+        }
     });
 }
 
@@ -807,7 +948,7 @@ function viewProject(projectId) {
     const selectedProject = getOwnedProject(projectId);
 
     if (!selectedProject) {
-        alert("Project not found.");
+        window.IntelliSEFeedback?.showToast("Project not found.", "error");
         return;
     }
 
@@ -817,11 +958,11 @@ function viewProject(projectId) {
     );
 
     if (isProjectCompleted(selectedProject.id)) {
-        window.location.href = window.IntelliSERoutes.workspace;
+        window.location.href = projectPageUrl(window.IntelliSERoutes.workspace, selectedProject.id);
         return;
     }
 
-    window.location.href = window.IntelliSERoutes.requirements;
+    window.location.href = projectPageUrl(window.IntelliSERoutes.requirements, selectedProject.id);
 }
 
 
@@ -831,7 +972,7 @@ function editProject(projectId) {
     const project = getOwnedProject(projectId);
 
     if (!project) {
-        alert("Project not found.");
+        window.IntelliSEFeedback?.showToast("Project not found.", "error");
         return;
     }
 
@@ -847,31 +988,27 @@ function editProject(projectId) {
 
 /* 21. Delete Project */
 
-function deleteProject(projectId) {
+async function deleteProject(projectId) {
     const project = getOwnedProject(projectId);
 
     if (!project) {
-        alert("Project not found.");
+        window.IntelliSEFeedback?.showToast("Project not found.", "error");
         return;
     }
 
-    const confirmDelete = confirm(
-        "Are you sure you want to delete this project?"
+    const confirmDelete = await window.IntelliSEFeedback.confirmInline(
+        "Delete this project? Its saved project record will be removed.",
+        { acceptText: "Delete", danger: true }
     );
 
     if (!confirmDelete) return;
 
-    allProjects = allProjects.filter(function(project) {
-        return !(
-            String(project.id) === String(projectId) &&
-            project.ownerEmail &&
-            project.ownerEmail.toLowerCase() === currentUserEmail
-        );
-    });
+    try {
+        await window.IntelliSEApi.request(`/api/projects/${encodeURIComponent(projectId)}`, { method: "DELETE" });
+    } catch (error) { window.IntelliSEFeedback?.showToast(error.message, "error"); return; }
 
-    projects = projects.filter(function(project) {
-        return String(project.id) !== String(projectId);
-    });
+    allProjects = allProjects.filter(project => String(project.id) !== String(projectId));
+    projects = projects.filter(project => String(project.id) !== String(projectId));
 
     const storedProject = getStoredData(
         "selectedIntelliSEProject",
@@ -891,7 +1028,7 @@ function deleteProject(projectId) {
 
     displayProjects();
 
-    alert("Project deleted successfully!");
+    window.IntelliSEFeedback?.showToast("Project deleted successfully!", "success");
 }
 
 
@@ -915,7 +1052,12 @@ if (cancelProjectButton) {
 /* 23. Initialize Dashboard */
 
 if (projectsList) {
-    displayProjects();
+    try {
+        displayProjects();
+    } catch (error) {
+        console.error("Unable to render the initial project list.", error);
+    }
+    refreshOwnedProjects();
 }
 
 // Shared visual shell for authenticated feature pages. Page scripts and IDs remain intact.
@@ -924,7 +1066,7 @@ if (!document.body.classList.contains("auth-page") && !document.body.classList.c
     const path = location.pathname;
     const admin = path.includes("/admin/");
     const entries = admin
-        ? [["⌂", "Admin Dashboard", window.IntelliSERoutes.adminDashboard], ["♙", "User Details", window.IntelliSERoutes.adminUserDetails]]
+        ? [["⌂", "Admin Dashboard", window.IntelliSERoutes.adminDashboard]]
         : [["⌂", "Dashboard", window.IntelliSERoutes.dashboard], ["＋", "New Project", window.IntelliSERoutes.createProject], ["▱", "My Projects", window.IntelliSERoutes.dashboard + "#projects"]];
     const sidebar = document.createElement("aside");
     sidebar.className = "app-sidebar";
@@ -939,7 +1081,6 @@ if (!document.body.classList.contains("auth-page") && !document.body.classList.c
         const link = document.createElement("a");
         link.href = href;
         link.innerHTML = `<span class="side-icon" aria-hidden="true">${icon}</span><span>${label}</span>`;
-        if (path === href || (label === "My Projects" && path.endsWith("dashboard.html"))) link.setAttribute("aria-current", "page");
         nav.appendChild(link);
     });
     if (!admin) ["Approvals", "Exports"].forEach(label => {
@@ -951,6 +1092,27 @@ if (!document.body.classList.contains("auth-page") && !document.body.classList.c
     const footer = document.createElement("div");
     footer.className = "sidebar-footer";
     footer.innerHTML = `<a class="sidebar-account" href="${window.IntelliSERoutes.account}">⚙ &nbsp; Account Settings</a><button class="sidebar-logout" type="button" data-logout>↪ &nbsp; Logout</button>`;
+    const navigationLinks = [...nav.querySelectorAll("a"), footer.querySelector(".sidebar-account")];
+    const updateActiveNavigation = () => {
+        const currentUrl = new URL(window.location.href);
+        const targets = navigationLinks.map(link => ({
+            link,
+            url: new URL(link.href, currentUrl)
+        }));
+        const exactMatch = targets.find(({ url }) =>
+            url.pathname === currentUrl.pathname && url.hash === currentUrl.hash
+        );
+        const activeLink = exactMatch || targets.find(({ url }) =>
+            url.pathname === currentUrl.pathname && !url.hash
+        )?.link;
+
+        navigationLinks.forEach(link => {
+            if (link === activeLink) link.setAttribute("aria-current", "page");
+            else link.removeAttribute("aria-current");
+        });
+    };
+    updateActiveNavigation();
+    window.addEventListener("hashchange", updateActiveNavigation);
     sidebar.append(brand, nav, footer);
     const menu = document.createElement("button");
     menu.type = "button";
@@ -969,27 +1131,15 @@ if (!document.body.classList.contains("auth-page") && !document.body.classList.c
     main.prepend(topbar);
 }
 
-// Dashboard overview mirrors the current owned project collection only.
-const metricProjects = document.getElementById("metricProjects");
-if (metricProjects) {
-    const completedCount = projects.filter(project => isProjectCompleted(project.id)).length;
-    metricProjects.textContent = String(projects.length);
-    document.getElementById("metricCompleted").textContent = String(completedCount);
-    document.getElementById("metricProgress").textContent = String(projects.length - completedCount);
-    const next = document.getElementById("journeyNextStep");
-    if (projects.length) next.textContent = "Open one of your projects to continue its next available workflow stage.";
-}
+// Overview is refreshed by displayProjects after the authenticated API fetch.
+updateDashboardOverview();
 
 
 /* 24. Requirements Analysis Page */
 
-if (analysisProjectName && !workflowPageRedirecting) {
-    const analysisProject = getSelectedOwnedProject();
-
-    if (!analysisProject || !currentUserEmail) {
-        window.location.replace(window.IntelliSERoutes.dashboard);
-
-    } else {
+if (analysisProjectName) {
+    projectContextReady.then(analysisProject => {
+        if (!analysisProject || !currentUserEmail || workflowPageRedirecting) return;
         analysisProjectName.textContent =
             analysisProject.projectName || "Untitled Project";
 
@@ -1010,13 +1160,13 @@ if (analysisProjectName && !workflowPageRedirecting) {
             analysisProjectDate.textContent =
                 formatProjectDate(analysisProject.createdAt);
         }
-    }
+    });
 }
 
 
 /* 25. Start Requirements Analysis */
 
-if (startAnalysisButton && !workflowPageRedirecting) {
+if (startAnalysisButton) {
     startAnalysisButton.addEventListener("click", function() {
         const project = getSelectedOwnedProject();
 
@@ -1024,8 +1174,6 @@ if (startAnalysisButton && !workflowPageRedirecting) {
             return;
         }
 
-        alert(
-            "AI Requirements Analysis will be connected in the next step."
-        );
+        window.IntelliSEFeedback?.showToast("AI Requirements Analysis will be connected in the next step.", "info");
     });
 }

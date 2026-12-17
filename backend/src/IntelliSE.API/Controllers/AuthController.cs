@@ -4,7 +4,6 @@ using IntelliSE.Application.Interfaces;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 
 namespace IntelliSE.API.Controllers;
@@ -27,13 +26,14 @@ public class AuthController : ControllerBase
     [AllowAnonymous]
     public IActionResult GetCsrfToken()
     {
+        Response.Headers.CacheControl = "no-store, no-cache";
+        Response.Headers.Pragma = "no-cache";
         var tokens = _antiforgery.GetAndStoreTokens(HttpContext);
         return Ok(new { requestToken = tokens.RequestToken });
     }
 
     [HttpPost("register")]
     [AllowAnonymous]
-    [EnableRateLimiting("auth")]
     public async Task<ActionResult<AuthUserDto>> Register(
         [FromBody] RegisterRequestDto request,
         CancellationToken cancellationToken)
@@ -60,7 +60,6 @@ public class AuthController : ControllerBase
 
     [HttpPost("login")]
     [AllowAnonymous]
-    [EnableRateLimiting("auth")]
     public async Task<ActionResult<AuthUserDto>> Login(
         [FromBody] LoginRequestDto request,
         CancellationToken cancellationToken)

@@ -1,5 +1,7 @@
 
-(function () {
+window.IntelliSEProjectContextReady.then(project => {
+    if (!project) return;
+    (function () {
     "use strict";
 
     const $ = id => document.getElementById(id);
@@ -1607,7 +1609,7 @@
 
     /* 17. Restore Version */
 
-    function restoreVersion() {
+    async function restoreVersion() {
         if (
             !selectedVersion ||
             isGenerating ||
@@ -1631,9 +1633,9 @@
             return;
         }
 
-        const confirmed = window.confirm(
+        const confirmed = await window.IntelliSEFeedback.confirmInline(
             "Restore this version as a new approved version? " +
-            "All previous versions will be preserved."
+            "All previous versions will be preserved.", { acceptText: "Restore" }
         );
 
         if (!confirmed) return;
@@ -1676,7 +1678,7 @@
 
             setText("sdlcSaveStatus", "Save failed");
 
-            alert("Unable to restore the version.");
+            window.IntelliSEFeedback?.showToast("Unable to restore the version.");
 
             console.error(error);
 
@@ -1827,4 +1829,5 @@
 
     initialize();
 
-})();
+    })();
+});

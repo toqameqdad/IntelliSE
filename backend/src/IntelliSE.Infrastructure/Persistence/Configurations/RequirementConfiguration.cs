@@ -12,6 +12,9 @@ public class RequirementConfiguration : IEntityTypeConfiguration<Requirement>
         builder.ToTable("Requirements");
 
         builder.HasKey(r => r.Id);
+        builder.Property(r => r.RequirementCode).HasMaxLength(32).IsRequired();
+        builder.Property(r => r.Source).HasMaxLength(1000).IsRequired().HasDefaultValue("User");
+        builder.Property(r => r.Status).HasMaxLength(32).IsRequired().HasDefaultValue("Draft");
 
         builder.Property(r => r.ProjectId)
             .IsRequired();
@@ -46,5 +49,6 @@ public class RequirementConfiguration : IEntityTypeConfiguration<Requirement>
             .WithMany(p => p.Requirements)
             .HasForeignKey(r => r.ProjectId)
             .OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(r => new { r.ProjectId, r.RequirementCode }).IsUnique();
     }
 }

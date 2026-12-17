@@ -1,4 +1,6 @@
-(function () {
+window.IntelliSEProjectContextReady.then(project => {
+    if (!project) return;
+    (function () {
     "use strict";
 
     const $ = id => document.getElementById(id);
@@ -1347,4 +1349,5 @@
 
     initialize();
 
-})();
+    })();
+});

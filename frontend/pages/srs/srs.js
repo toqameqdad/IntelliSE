@@ -1,1146 +1,201 @@
+window.IntelliSEProjectContextReady.then(async project => {
+    const $ = id => document.getElementById(id);
+    const api = window.IntelliSEApi;
+    const id = project?.id;
+    if (!id || !api) return;
+    const endpoint = `/api/projects/${encodeURIComponent(id)}/srs`;
+    const requestedRequirementsVersionId = Number(new URLSearchParams(location.search).get("requirementsVersionId")) || null;
+    const state = { rowVersion: null, requirements: [], requirementsVersion: null, requirementsVersionId: null, approved: false, generating: false, saving: false, revision: 0, saveChain: Promise.resolve(), searchIndex: -1, versions: [] };
+    const editor = $("srsEditor");
+    const status = $("srsSaveStatus");
+    const approvalMessage = $("srsApprovalMessage");
+    const contentSection = $("srsDocumentSection");
 
-(function () {
-
-    let approvedRequirements = [];
-    let srsContent = "";
-    let srsApproved = false;
-    let versions = [];
-    let selectedVersion = null;
-    let generating = false;
-    let requirementsSnapshot = "";
-
-    const getElement = id => document.getElementById(id);
-
-    const projectName = getElement("srsProjectName");
-    const projectDescription = getElement("srsProjectDescription");
-    const requirementsStatus = getElement("srsRequirementsStatus");
-
-    const functionalCount = getElement("srsFunctionalCount");
-    const nonFunctionalCount = getElement("srsNonFunctionalCount");
-
-    const lockedSection = getElement("srsLockedSection");
-    const generationSection = getElement("srsGenerationSection");
-    const documentSection = getElement("srsDocumentSection");
-
-    const loadingSection = getElement("srsLoading");
-    const errorSection = getElement("srsError");
-    const errorMessage = getElement("srsErrorMessage");
-
-    const generateButton = getElement("generateSrsButton");
-    const regenerateButton = getElement("regenerateSrsButton");
-    const retryButton = getElement("retrySrsButton");
-    const approveButton = getElement("approveSrsButton");
-
-    const editor = getElement("srsEditor");
-    const documentStatus = getElement("srsDocumentStatus");
-    const versionNumber = getElement("srsVersionNumber");
-    const saveStatus = getElement("srsSaveStatus");
-    const wordCount = getElement("srsWordCount");
-    const editorMode = getElement("srsEditorMode");
-    const approvalMessage = getElement("srsApprovalMessage");
-
-    const exportPdfButton = getElement("exportSrsPdfButton");
-    const exportDocxButton = getElement("exportSrsDocxButton");
-
-    const historyButton = getElement("srsVersionHistoryButton");
-    const historyDialog = getElement("srsVersionHistoryDialog");
-    const versionsList = getElement("srsVersionsList");
-
-    const previewDialog = getElement("srsVersionPreviewDialog");
-    const previewTitle = getElement("srsVersionPreviewTitle");
-    const previewContent = getElement("srsVersionPreviewContent");
-    const restoreButton = getElement("restoreSrsVersionButton");
-
-    const regenerateDialog = getElement("srsRegenerateDialog");
-
-
-    /* 1. Project Storage */
-
-    const storedProject = getStoredData(
-        "selectedIntelliSEProject",
-        null
-    );
-
-    const selectedProject = storedProject
-        ? projects.find(project =>
-            String(project.id) === String(storedProject.id)
-        )
-        : null;
-
-    const projectId = selectedProject
-        ? String(selectedProject.id)
-        : null;
-
-    const requirementsKey = `approvedRequirements_${projectId}`;
-    const currentRequirementsKey = `requirements_${projectId}`;
-    const draftKey = `srsDraft_${projectId}`;
-    const approvedKey = `approvedSrs_${projectId}`;
-    const versionsKey = `srsVersions_${projectId}`;
-
-
-    /* 2. Messages */
-
-    function showMessage(message, type = "") {
-
-        approvalMessage.textContent = message;
-        approvalMessage.className = "approval-message " + type;
-
+    function setStatus(message, kind = "") { status.textContent = message; status.className = `save-status ${kind}`; }
+    function message(text, kind = "") { approvalMessage.textContent = text; approvalMessage.className = `approval-message ${kind}`; }
+    function setBusy(value) { state.generating = value; $("srsLoading").hidden = !value; $("generateSrsButton").disabled = value; $("regenerateSrsButton").disabled = value || !editor.value; }
+    function updateDocumentUi() {
+        $("srsDocumentStatus").textContent = state.approved ? "Approved" : "Draft";
+        $("srsDocumentStatus").classList.toggle("approved", state.approved);
+        $("srsVersionNumber").textContent = state.approved ? `Version ${state.approvedVersion || 1}` : `Draft · Requirements Version ${state.requirementsVersion || "—"}`;
+        $("srsEditorMode").textContent = state.approved ? "Read only" : "Editable";
+        editor.readOnly = state.approved;
+        $("nextStageLink").hidden = !state.approved;
+        $("saveSrsDraftButton").disabled = state.approved || !editor.value.trim() || state.saving;
+        $("approveSrsButton").disabled = state.approved || !editor.value.trim() || state.saving;
+        $("regenerateSrsButton").disabled = state.generating || state.saving;
+        $("srsWordCount").textContent = `${editor.value.trim() ? editor.value.trim().split(/\s+/).length : 0} words`;
+        $("srsEditorFooterStatus").textContent = state.approved ? "Approved versions are immutable." : "Changes save automatically. Drafts are stored in the project database.";
     }
-
-    function showError(message) {
-
-        errorMessage.textContent = message;
-        errorSection.hidden = false;
-
+    function updateCompatibilityCache(data) {
+        const requirements = state.requirements || [];
+        const snapshot = JSON.stringify(requirements);
+        localStorage.setItem(`requirements_${id}`, snapshot);
+        localStorage.setItem(`approvedRequirements_${id}`, snapshot);
+        const draft = { content: data.content, requirements: snapshot, updatedAt: data.updatedAtUtc || new Date().toISOString() };
+        localStorage.setItem(`srsDraft_${id}`, JSON.stringify(draft));
+        if (state.approved) localStorage.setItem(`approvedSrs_${id}`, JSON.stringify({ content: data.content, requirements: snapshot, version: state.approvedVersion, approvedAt: data.approvedAtUtc }));
+        else localStorage.removeItem(`approvedSrs_${id}`);
     }
-
-
-    /* 3. Check Requirements Approval */
-
-    function checkRequirementsApproval() {
-
-        if (!projectId) {
-            return false;
-        }
-
-        const savedRequirements = getStoredData(
-            requirementsKey,
-            []
-        );
-
-        const currentRequirements = getStoredData(
-            currentRequirementsKey,
-            []
-        );
-
-        if (
-            !Array.isArray(savedRequirements) ||
-            savedRequirements.length === 0 ||
-            JSON.stringify(savedRequirements) !==
-            JSON.stringify(currentRequirements)
-        ) {
-            return false;
-        }
-
-        approvedRequirements = savedRequirements;
-
-        requirementsSnapshot = JSON.stringify(
-            approvedRequirements
-        );
-
-        return true;
-
+    function showDocument(data) {
+        editor.value = data.content || "";
+        state.rowVersion = data.rowVersion || null;
+        contentSection.hidden = !editor.value;
+        $("srsGenerationSection").hidden = false;
+        updateDocumentUi();
     }
-
-
-    /* 4. Load Project Information */
-
-    function loadProjectInformation() {
-
-        if (!currentUserEmail) {
-
-            window.location.href = window.IntelliSERoutes.login;
-            return false;
-
-        }
-
-        if (!selectedProject) {
-
-            window.location.href = window.IntelliSERoutes.dashboard;
-            return false;
-
-        }
-
-        projectName.textContent =
-            selectedProject.projectName || "Untitled Project";
-
-        projectDescription.textContent =
-            selectedProject.projectDescription ||
-            "No description available.";
-
-        if (!checkRequirementsApproval()) {
-
-            requirementsStatus.textContent =
-                "Requirements Not Approved";
-
-            lockedSection.hidden = false;
-            generationSection.hidden = true;
-            documentSection.hidden = true;
-
-            return false;
-
-        }
-
-        requirementsStatus.textContent =
-            "Requirements Approved";
-
-        requirementsStatus.classList.add("approved");
-
-        functionalCount.textContent = approvedRequirements
-            .filter(requirement =>
-                requirement.type === "Functional"
-            ).length;
-
-        nonFunctionalCount.textContent = approvedRequirements
-            .filter(requirement =>
-                requirement.type === "Non-Functional"
-            ).length;
-
-        lockedSection.hidden = true;
-        generationSection.hidden = false;
-        generateButton.disabled = false;
-
-        return true;
-
+    function approvedRequirementSummary(requirements) {
+        $("srsFunctionalCount").textContent = requirements.filter(x => /^functional$/i.test(x.type)).length;
+        $("srsNonFunctionalCount").textContent = requirements.filter(x => /non.?functional/i.test(x.type)).length;
     }
-
-
-    /* 5. Check Current Requirements */
-
-    function requirementsAreCurrent() {
-
-        const approved = getStoredData(
-            requirementsKey,
-            []
-        );
-
-        const current = getStoredData(
-            currentRequirementsKey,
-            []
-        );
-
-        return requirementsSnapshot !== "" &&
-            JSON.stringify(approved) === requirementsSnapshot &&
-            JSON.stringify(current) === requirementsSnapshot;
-
-    }
-
-
-    /* 6. Update Project Status */
-
-    function updateProjectStatus(status) {
-
-        if (!selectedProject) {
-            return;
-        }
-
+    async function load() {
+        $("srsProjectName").textContent = project.name || project.projectName || "Project";
+        $("srsProjectDescription").textContent = project.description || project.projectDescription || "";
         try {
-
-            selectedProject.status = status;
-
-            saveProjects();
-
-            localStorage.setItem(
-                "selectedIntelliSEProject",
-                JSON.stringify(selectedProject)
-            );
-
-        } catch (error) {
-
-            console.error(
-                "Unable to update project status.",
-                error
-            );
-
-        }
-
-    }
-
-
-    /* 7. Update Word Count */
-
-    function updateWordCount() {
-
-        const content = editor.value.trim();
-
-        const count = content
-            ? content.split(/\s+/).length
-            : 0;
-
-        wordCount.textContent = `${count} words`;
-
-    }
-
-
-    /* 8. Update Document Status */
-
-    function updateDocumentStatus() {
-
-        documentStatus.textContent = srsApproved
-            ? "Approved"
-            : "Draft";
-
-        documentStatus.classList.toggle(
-            "approved",
-            srsApproved
-        );
-
-        const approvedDocument = getStoredData(
-            approvedKey,
-            null
-        );
-
-        versionNumber.textContent = srsApproved
-            ? `Version ${approvedDocument?.version || 1}`
-            : "Unapproved Draft";
-
-        editorMode.textContent = srsApproved
-            ? "Read Only"
-            : "Editable";
-
-        editor.readOnly = srsApproved;
-
-        approveButton.disabled =
-            generating || !editor.value.trim();
-
-        approveButton.textContent = srsApproved
-            ? "Continue to Context Diagram"
-            : "Approve & Continue to Context Diagram";
-
-        regenerateButton.disabled = generating;
-
-        exportPdfButton.disabled =
-            generating || !srsApproved;
-
-        exportDocxButton.disabled =
-            generating || !srsApproved;
-
-    }
-
-
-    /* 9. Save Draft */
-
-    function saveDraft() {
-
-        if (!projectId || !requirementsAreCurrent()) {
-
-            saveStatus.textContent =
-                "Requirements approval is no longer valid.";
-
-            saveStatus.className = "save-status error";
-
-            return false;
-
-        }
-
-        try {
-
-            localStorage.setItem(
-                draftKey,
-                JSON.stringify({
-
-                    content: srsContent,
-
-                    requirements: requirementsSnapshot,
-
-                    projectName: selectedProject.projectName,
-
-                    projectDescription:
-                        selectedProject.projectDescription,
-
-                    updatedAt: new Date().toISOString()
-
-                })
-            );
-
-            saveStatus.textContent = "All changes saved";
-            saveStatus.className = "save-status";
-
-            return true;
-
-        } catch (error) {
-
-            saveStatus.textContent = "Unable to save changes";
-            saveStatus.className = "save-status error";
-
-            console.error(error);
-
-            return false;
-
-        }
-
-    }
-
-
-    /* 10. Display Document */
-
-    function displayDocument() {
-
-        generationSection.hidden = true;
-        loadingSection.hidden = true;
-        errorSection.hidden = true;
-        documentSection.hidden = false;
-
-        editor.disabled = false;
-        editor.value = srsContent;
-
-        updateWordCount();
-        updateDocumentStatus();
-
-    }
-
-
-    /* 11. Load Saved Document */
-
-    function loadSavedDocument() {
-
-        const savedVersions = getStoredData(
-            versionsKey,
-            []
-        );
-
-        versions = Array.isArray(savedVersions)
-            ? savedVersions
-            : [];
-
-        const draft = getStoredData(
-            draftKey,
-            null
-        );
-
-        const approvedDocument = getStoredData(
-            approvedKey,
-            null
-        );
-
-        if (
-            !draft ||
-            typeof draft.content !== "string" ||
-            draft.requirements !== requirementsSnapshot
-        ) {
-            return;
-        }
-
-        srsContent = draft.content;
-
-        srsApproved = Boolean(
-
-            approvedDocument &&
-            approvedDocument.content === srsContent &&
-            approvedDocument.requirements === requirementsSnapshot
-
-        );
-
-        displayDocument();
-
-        saveStatus.textContent = "All changes saved";
-
-        if (
-            srsContent.includes("DEMONSTRATION DRAFT") &&
-            (
-                srsContent.includes("\nundefined\n") ||
-                srsContent.includes("for undefined.")
-            )
-        ) {
-
-            showMessage(
-                "Please regenerate the test document."
-            );
-
-        }
-
-    }
-
-
-    /* 12. Format Approved Requirements */
-
-    function formatRequirements(type) {
-
-        const items = approvedRequirements.filter(
-            requirement => requirement.type === type
-        );
-
-        if (items.length === 0) {
-
-            return "No approved requirements in this category.";
-
-        }
-
-        return items.map(requirement =>
-
-            `${requirement.id}: ${requirement.description}\n` +
-            `Priority: ${requirement.priority}\n` +
-            `Source: ${requirement.source}\n` +
-            `Rationale: ${requirement.rationale}`
-
-        ).join("\n\n");
-
-    }
-
-
-    /* 13. Temporary Test Document */
-
-    function createMockSrs() {
-
-        return `SOFTWARE REQUIREMENTS SPECIFICATION
-
-${selectedProject.projectName}
-
-DEMONSTRATION DRAFT
-This is temporary frontend test content, not a Gemini-generated document.
-
-1. INTRODUCTION
-
-1.1 Purpose
-
-This document describes the approved software requirements for ${selectedProject.projectName}.
-
-1.2 Project Scope
-
-${selectedProject.projectDescription}
-
-1.3 Document Overview
-
-This document presents the project description, functional requirements, non-functional requirements, and other system specifications.
-
-2. OVERALL DESCRIPTION
-
-2.1 Product Perspective
-
-${selectedProject.projectDescription}
-
-2.2 User Classes and Characteristics
-
-To be generated by the AI service.
-
-2.3 Operating Environment
-
-To be generated by the AI service.
-
-2.4 Design and Implementation Constraints
-
-To be generated by the AI service.
-
-2.5 Assumptions and Dependencies
-
-To be generated by the AI service.
-
-3. FUNCTIONAL REQUIREMENTS
-
-${formatRequirements("Functional")}
-
-4. NON-FUNCTIONAL REQUIREMENTS
-
-${formatRequirements("Non-Functional")}
-
-5. EXTERNAL INTERFACE REQUIREMENTS
-
-To be generated by the AI service.
-
-6. OTHER REQUIREMENTS
-
-To be generated by the AI service.
-
-END OF DOCUMENT`;
-
-    }
-
-
-    /* 14. Request SRS Generation */
-
-    async function requestSrsGeneration() {
-
-        // Temporary frontend test.
-        // Replace with the backend API when ready.
-
-        await new Promise(resolve =>
-            setTimeout(resolve, 1200)
-        );
-
-        return createMockSrs();
-
-    }
-
-
-    /* 15. Generate SRS */
-
-    async function generateSrs() {
-
-        if (generating) {
-            return;
-        }
-
-        if (!requirementsAreCurrent()) {
-
-            showError(
-                "Please approve the current requirements first."
-            );
-
-            return;
-
-        }
-
-        generating = true;
-
-        generateButton.disabled = true;
-
-        generationSection.hidden = true;
-        documentSection.hidden = true;
-        errorSection.hidden = true;
-        loadingSection.hidden = false;
-
-        showMessage("");
-
-        try {
-
-            const generatedContent =
-                await requestSrsGeneration();
-
-            if (!requirementsAreCurrent()) {
-
-                throw new Error(
-                    "The approved requirements have changed."
-                );
-
+            const result = await api.request(endpoint);
+            if (result.project) {
+                $("srsProjectName").textContent = result.project.name;
+                $("srsProjectDescription").textContent = result.project.description;
             }
-
-            if (
-                typeof generatedContent !== "string" ||
-                !generatedContent.trim()
-            ) {
-
-                throw new Error(
-                    "No valid SRS document was received."
-                );
-
-            }
-
-            localStorage.removeItem(approvedKey);
-
-            srsContent = generatedContent;
-            srsApproved = false;
-            generating = false;
-
-            displayDocument();
-
-            if (saveDraft()) {
-
-                updateProjectStatus("SRS Draft");
-
-                showMessage(
-                    "Demo document generated successfully.",
-                    "success"
-                );
-
-            }
-
-        } catch (error) {
-
-            loadingSection.hidden = true;
-            generating = false;
-
-            if (srsContent.trim()) {
-
-                displayDocument();
-
+            state.requirements = result.requirements || [];
+            state.requirementsVersion = result.requirementsVersionNumber;
+            state.requirementsVersionId = result.requirementsVersionId;
+            approvedRequirementSummary(state.requirements);
+            const approved = Boolean(result.requirementsApproved);
+            $("srsRequirementsStatus").textContent = approved ? `Requirements Approved · Version ${state.requirementsVersion}` : "Requirements Not Approved";
+            $("srsRequirementsStatus").classList.toggle("approved", approved);
+            $("srsLockedSection").hidden = approved;
+            $("srsGenerationSection").hidden = !approved;
+            $("srsError").hidden = true;
+            if (!approved) { contentSection.hidden = true; return; }
+            state.approved = Boolean(result.isApproved);
+            state.approvedVersion = result.latestApprovedVersion;
+            if (result.draft) {
+                showDocument({ ...result.draft, content: result.draft.content });
+                setStatus("Saved", "success");
+                updateCompatibilityCache({ content: result.draft.content, updatedAtUtc: result.draft.updatedAtUtc });
             } else {
-
-                generationSection.hidden = false;
-
+                contentSection.hidden = true;
+                $("generateSrsButton").disabled = false;
             }
-
-            showError(error.message);
-
-            console.error(error);
-
-        } finally {
-
-            generating = false;
-            generateButton.disabled = false;
-
-        }
-
-    }
-
-
-    /* 16. Generation Events */
-
-    generateButton.addEventListener(
-        "click",
-        generateSrs
-    );
-
-    retryButton.addEventListener(
-        "click",
-        generateSrs
-    );
-
-
-    /* 17. Editor Autosave */
-
-    editor.addEventListener("input", function () {
-
-        if (srsApproved) {
-            return;
-        }
-
-        srsContent = editor.value;
-
-        updateWordCount();
-        updateDocumentStatus();
-
-        showMessage("");
-
-        saveDraft();
-
-    });
-
-
-    /* 18. Regenerate Document */
-
-    regenerateButton.addEventListener("click", function () {
-
-        regenerateDialog.showModal();
-
-    });
-
-    getElement("cancelSrsRegenerationButton")
-        .addEventListener("click", function () {
-
-            regenerateDialog.close();
-
-        });
-
-    getElement("confirmSrsRegenerationButton")
-        .addEventListener("click", function () {
-
-            regenerateDialog.close();
-
-            generateSrs();
-
-        });
-
-
-    /* 19. Save Approved Version */
-
-    function saveVersion() {
-
-        const version = {
-
-            version: versions.length > 0
-                ? versions[versions.length - 1].version + 1
-                : 1,
-
-            date: new Date().toISOString(),
-
-            content: srsContent,
-
-            requirements: requirementsSnapshot
-
-        };
-
-        const updatedVersions = [...versions, version];
-
-        localStorage.setItem(
-            versionsKey,
-            JSON.stringify(updatedVersions)
-        );
-
-        versions = updatedVersions;
-
-        return version;
-
-    }
-
-
-    /* 20. Approve Document and Continue */
-
-    function continueToDiagrams() {
-
-        if (!requirementsAreCurrent()) {
-
-            showMessage(
-                "Please approve the current requirements first.",
-                "error"
-            );
-
-            return;
-
-        }
-
-        const approvedDocument = getStoredData(
-            approvedKey,
-            null
-        );
-
-        const draft = getStoredData(
-            draftKey,
-            null
-        );
-
-        if (
-            !approvedDocument ||
-            !draft ||
-            approvedDocument.content !== draft.content ||
-            approvedDocument.content !== srsContent ||
-            approvedDocument.requirements !== requirementsSnapshot ||
-            draft.requirements !== requirementsSnapshot
-        ) {
-
-            showMessage(
-                "Please approve the current SRS document first.",
-                "error"
-            );
-
-            return;
-
-        }
-
-        window.location.href = window.IntelliSERoutes.diagrams;
-
-    }
-
-
-    function approveDocument() {
-
-        if (generating) {
-            return;
-        }
-
-        if (!requirementsAreCurrent()) {
-
-            showMessage(
-                "Please approve the current requirements first.",
-                "error"
-            );
-
-            return;
-
-        }
-
-        if (srsApproved) {
-
-            continueToDiagrams();
-
-            return;
-
-        }
-
-        if (!editor.value.trim()) {
-
-            showMessage(
-                "The SRS document cannot be empty.",
-                "error"
-            );
-
-            return;
-
-        }
-
-        srsContent = editor.value;
-
-        if (!saveDraft()) {
-
-            showMessage(
-                "Please save the document before approval.",
-                "error"
-            );
-
-            return;
-
-        }
-
-        approveButton.disabled = true;
-
-        try {
-
-            const version = saveVersion();
-
-            localStorage.setItem(
-                approvedKey,
-                JSON.stringify(version)
-            );
-
-            srsApproved = true;
-
-            updateDocumentStatus();
-
-            updateProjectStatus("SRS Approved");
-
-            continueToDiagrams();
-
+            updateDocumentUi();
+            await loadVersions();
         } catch (error) {
-
-            showMessage(
-                "Unable to approve the document.",
-                "error"
-            );
-
-            console.error(error);
-
-        } finally {
-
-            updateDocumentStatus();
-
+            $("srsError").hidden = false;
+            $("srsErrorMessage").textContent = error.message || "Unable to load the saved SRS.";
         }
-
     }
-
-
-    approveButton.addEventListener("click", function (event) {
-
-        event.preventDefault();
-
-        approveDocument();
-
-    });
-
-
-    /* 21. Version History */
-
-    function renderVersions() {
-
-        versionsList.replaceChildren();
-
-        if (versions.length === 0) {
-
-            const emptyState = document.createElement("div");
-
-            emptyState.className = "srs-empty-state";
-
-            const title = document.createElement("h4");
-
-            title.textContent = "No Approved Versions Yet";
-
-            const description = document.createElement("p");
-
-            description.textContent =
-                "Approved SRS versions will appear here.";
-
-            emptyState.append(title, description);
-
-            versionsList.appendChild(emptyState);
-
-            return;
-
-        }
-
-        [...versions].reverse().forEach(version => {
-
-            const card = document.createElement("article");
-
-            card.className = "srs-version-card";
-
-            const information = document.createElement("div");
-
-            const title = document.createElement("h3");
-
-            title.textContent = `Version ${version.version}`;
-
-            const date = document.createElement("p");
-
-            date.textContent =
-                new Date(version.date).toLocaleString();
-
-            const button = document.createElement("button");
-
-            button.type = "button";
-            button.className = "secondary-button";
-            button.textContent = "View Version";
-
-            button.addEventListener("click", function () {
-
-                previewVersion(version);
-
-            });
-
-            information.append(title, date);
-
-            card.append(information, button);
-
-            versionsList.appendChild(card);
-
-        });
-
-    }
-
-    historyButton.addEventListener("click", function () {
-
-        renderVersions();
-
-        historyDialog.showModal();
-
-    });
-
-    getElement("closeSrsHistoryButton")
-        .addEventListener("click", function () {
-
-            historyDialog.close();
-
-        });
-
-
-    /* 22. Preview Version */
-
-    function previewVersion(version) {
-
-        selectedVersion = version;
-
-        previewTitle.textContent =
-            `SRS Version ${version.version}`;
-
-        previewContent.textContent = version.content;
-
-        restoreButton.disabled =
-            version.requirements !== requirementsSnapshot;
-
-        historyDialog.close();
-
-        previewDialog.showModal();
-
-    }
-
-    getElement("closeSrsPreviewButton")
-        .addEventListener("click", function () {
-
-            previewDialog.close();
-
-        });
-
-
-    /* 23. Restore Previous Version */
-
-    restoreButton.addEventListener("click", function () {
-
-        if (
-            !selectedVersion ||
-            !requirementsAreCurrent() ||
-            selectedVersion.requirements !== requirementsSnapshot
-        ) {
-            return;
-        }
-
-        const confirmed = confirm(
-            "Restore this version as a new draft?"
-        );
-
-        if (!confirmed) {
-            return;
-        }
-
+    async function generate() {
+        if (state.generating) return;
+        setBusy(true); $("srsError").hidden = true; message("");
         try {
-
-            localStorage.removeItem(approvedKey);
-
-            srsContent = selectedVersion.content;
-            srsApproved = false;
-
-            previewDialog.close();
-
-            displayDocument();
-
-            if (saveDraft()) {
-
-                updateProjectStatus("SRS Draft");
-
-                showMessage(
-                    "Version restored as a draft.",
-                    "success"
-                );
-
-            }
-
+            const generateUrl = requestedRequirementsVersionId
+                ? `${endpoint}/generate?requirementsVersionId=${encodeURIComponent(requestedRequirementsVersionId)}`
+                : `${endpoint}/generate`;
+            const result = await api.request(generateUrl, { method: "POST", body: JSON.stringify({}) });
+            state.approved = false; state.approvedVersion = null;
+            state.requirementsVersion = result.requirementsVersionNumber;
+            state.requirementsVersionId = result.requirementsVersionId;
+            $("srsRequirementsStatus").textContent = `Requirements Approved · Version ${state.requirementsVersion}`;
+            showDocument(result);
+            updateCompatibilityCache(result);
+            setStatus("Saved", "success");
         } catch (error) {
-
-            showMessage(
-                "Unable to restore the version.",
-                "error"
-            );
-
-            console.error(error);
-
-        }
-
-    });
-
-
-    /* 24. Export PDF */
-
-    exportPdfButton.addEventListener("click", function () {
-
-        if (!srsApproved || !requirementsAreCurrent()) {
-            return;
-        }
-
-        const printWindow = window.open("", "_blank");
-
-        if (!printWindow) {
-
-            showMessage(
-                "Please allow pop-ups to export the document.",
-                "error"
-            );
-
-            return;
-
-        }
-
-        printWindow.document.title =
-            `${selectedProject.projectName} - SRS`;
-
-        const style =
-            printWindow.document.createElement("style");
-
-        style.textContent = `
-
-            body {
-                font-family: Arial, sans-serif;
-                color: #222;
-                padding: 30px;
-                font-size: 12pt;
-                line-height: 1.7;
-            }
-
-            pre {
-                white-space: pre-wrap;
-                overflow-wrap: anywhere;
-                font-family: inherit;
-            }
-
-            @page {
-                size: A4;
-                margin: 20mm;
-            }
-
-        `;
-
-        const content =
-            printWindow.document.createElement("pre");
-
-        content.textContent = srsContent;
-
-        printWindow.document.head.appendChild(style);
-
-        printWindow.document.body.appendChild(content);
-
-        printWindow.focus();
-
-        printWindow.print();
-
-    });
-
-
-    /* 25. Export DOCX */
-
-    exportDocxButton.addEventListener("click", function () {
-
-        if (!srsApproved || !requirementsAreCurrent()) {
-            return;
-        }
-
-        showMessage(
-            "DOCX export will be available after integration."
-        );
-
-    });
-
-
-    /* 26. Initialize Page */
-
-    if (loadProjectInformation()) {
-
-        loadSavedDocument();
-
+            $("srsError").hidden = false;
+            $("srsErrorMessage").textContent = error.message || "Unable to generate the SRS.";
+        } finally { setBusy(false); updateDocumentUi(); }
     }
-
-})();
+    function persistDraft() {
+        if (state.approved || !editor.value.trim()) return Promise.resolve(false);
+        const revision = state.revision;
+        const content = editor.value;
+        state.saving = true; setStatus("Saving…"); updateDocumentUi();
+        state.saveChain = state.saveChain.catch(() => {}).then(async () => {
+            const result = await api.request(`${endpoint}/draft`, { method: "PUT", body: JSON.stringify({ content, rowVersion: state.rowVersion }) });
+            state.rowVersion = result.rowVersion;
+            if (revision === state.revision) {
+                state.saving = false; setStatus("Saved", "success");
+                updateCompatibilityCache({ content: result.content, updatedAtUtc: result.updatedAtUtc });
+                updateDocumentUi();
+            }
+            return true;
+        }).catch(error => {
+            state.saving = false; setStatus("Save failed · " + (error.message || "Retry save"), "error"); updateDocumentUi(); return false;
+        });
+        return state.saveChain;
+    }
+    let saveTimer;
+    editor.addEventListener("input", () => {
+        state.revision++;
+        state.approved = false;
+        updateDocumentUi(); setStatus("Unsaved changes", "pending");
+        clearTimeout(saveTimer); saveTimer = setTimeout(persistDraft, 750);
+    });
+    $("saveSrsDraftButton").addEventListener("click", async () => { clearTimeout(saveTimer); await persistDraft(); });
+    $("generateSrsButton").addEventListener("click", generate);
+    $("retrySrsButton").addEventListener("click", generate);
+    $("regenerateSrsButton").addEventListener("click", () => { $("srsRegenerateConfirm").hidden = false; });
+    $("cancelSrsRegenerationButton").addEventListener("click", () => { $("srsRegenerateConfirm").hidden = true; });
+    $("confirmSrsRegenerationButton").addEventListener("click", () => { $("srsRegenerateConfirm").hidden = true; generate(); });
+    $("approveSrsButton").addEventListener("click", () => { $("srsApprovalConfirm").hidden = false; message("Review the full document, then confirm approval below."); });
+    $("cancelSrsApprovalButton").addEventListener("click", () => { $("srsApprovalConfirm").hidden = true; message(""); });
+    $("confirmSrsApprovalButton").addEventListener("click", async () => {
+        $("confirmSrsApprovalButton").disabled = true;
+        try {
+            clearTimeout(saveTimer);
+            await state.saveChain;
+            const result = await api.request(`${endpoint}/approve`, { method: "POST", body: JSON.stringify({ content: editor.value, rowVersion: state.rowVersion }) });
+            state.approved = true; state.approvedVersion = result.versionNumber; state.rowVersion = result.rowVersion;
+            updateCompatibilityCache({ ...result, updatedAtUtc: result.approvedAtUtc });
+            $("srsApprovalConfirm").hidden = true; message(`SRS Version ${result.versionNumber} approved. The next workflow stage is now available.`, "success");
+            updateDocumentUi(); await loadVersions();
+        } catch (error) { message(error.message || "Unable to approve the SRS.", "error"); }
+        finally { $("confirmSrsApprovalButton").disabled = false; }
+    });
+    $("srsSearch").addEventListener("input", () => {
+        const query = $("srsSearch").value.trim();
+        if (!query) { editor.focus(); return; }
+        const match = editor.value.toLocaleLowerCase().indexOf(query.toLocaleLowerCase());
+        if (match < 0) { message("No matching text found."); return; }
+        editor.focus(); editor.setSelectionRange(match, match + query.length); message("Match selected in document.", "success");
+    });
+    $("srsSectionSelect").addEventListener("change", () => {
+        const heading = $("srsSectionSelect").value;
+        if (!heading) return;
+        const offset = editor.value.indexOf(heading);
+        if (offset >= 0) { editor.focus(); editor.setSelectionRange(offset, offset + heading.length); editor.scrollTop = editor.value.slice(0, offset).split("\n").length * 22; }
+    });
+    $("srsVersionHistoryButton").addEventListener("click", async () => { $("srsHistoryPanel").hidden = false; await loadVersions(); });
+    $("closeSrsHistoryButton").addEventListener("click", () => { $("srsHistoryPanel").hidden = true; $("srsVersionPreview").hidden = true; });
+    async function loadVersions() {
+        try {
+            state.versions = await api.request(`${endpoint}/versions`);
+            const list = $("srsVersionsList"); list.replaceChildren();
+            if (!state.versions.length) { list.textContent = "No approved versions yet."; return; }
+            for (const version of state.versions) {
+                const card = document.createElement("article"); card.className = "srs-version-card";
+                const heading = document.createElement("h3"); heading.textContent = `Version ${version.versionNumber}`;
+                const detail = document.createElement("p"); detail.textContent = `Approved ${new Date(version.approvedAtUtc).toLocaleString()} · Requirements Version ${version.requirementsVersionNumber}`;
+                const preview = document.createElement("button"); preview.type = "button"; preview.textContent = "Preview"; preview.className = "secondary-button";
+                preview.addEventListener("click", async () => {
+                    const saved = await api.request(`${endpoint}/versions/${version.versionNumber}`);
+                    $("srsVersionPreviewTitle").textContent = `Version ${saved.versionNumber}`;
+                    $("srsVersionPreviewContent").textContent = saved.content;
+                    $("srsVersionPreview").hidden = false;
+                    $("restoreSrsVersionButton").disabled = false;
+                    $("restoreSrsVersionButton").onclick = async () => {
+                        try {
+                            const restored = await api.request(`${endpoint}/versions/${saved.versionNumber}/restore`, { method: "POST", body: JSON.stringify({}) });
+                            state.approved = true; state.approvedVersion = restored.versionNumber; state.rowVersion = restored.rowVersion; showDocument(restored); updateCompatibilityCache(restored); message(`Restored as new approved Version ${restored.versionNumber}.`, "success"); $("srsVersionPreview").hidden = true; await loadVersions();
+                        } catch (error) { message(error.message || "Unable to restore this version.", "error"); }
+                    };
+                });
+                card.append(heading, detail, preview); list.append(card);
+            }
+        } catch (error) { $("srsVersionsList").textContent = error.message || "Unable to load version history."; }
+    }
+    $("closeSrsPreviewButton").addEventListener("click", () => { $("srsVersionPreview").hidden = true; });
+    $("exportSrsPdfButton").addEventListener("click", () => window.print());
+    $("exportSrsDocxButton").addEventListener("click", () => message("DOCX export is not available yet."));
+    await load();
+});

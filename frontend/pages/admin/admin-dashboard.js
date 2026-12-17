@@ -1,75 +1,89 @@
-window.IntelliSERequireAdmin().then(session => {
+window.IntelliSERequireAdmin().then(async session => {
     if (!session) return;
     const $ = id => document.getElementById(id);
 
-    const read = (key, fallback) =>
-        JSON.parse(localStorage.getItem(key)) || fallback;
-
-    const users = read("users", []);
-    const projects = read("intelliSEProjects", []);
-
-    if (session?.role !== "Admin") {
+    if (session.role !== "Admin") {
         $("adminAccessDenied").hidden = false;
         return;
     }
 
-    $("adminDashboardContent").hidden = false;
+    const content = $("adminDashboardContent");
+    const loading = $("adminLoadingState");
+    const errorMessage = $("adminErrorMessage");
+    const emptyState = $("adminEmptyState");
+    let users = [];
+
+    content.hidden = false;
 
     function renderUsers() {
         const search = $("adminSearchInput").value.trim().toLowerCase();
-        const filter = $("adminRoleFilter").value;
-
+        const roleFilter = $("adminRoleFilter").value;
         const filtered = users.filter(user => {
             const role = user.role || "User";
-
-            const matchesSearch =
-                user.fullName.toLowerCase().includes(search) ||
-                user.email.toLowerCase().includes(search);
-
-            return matchesSearch &&
-                (filter === "all" || role.toLowerCase() === filter);
+            const matchesSearch = `${user.fullName} ${user.email}`.toLowerCase().includes(search);
+            return matchesSearch && (roleFilter === "all" || role.toLowerCase() === roleFilter);
         });
 
         const tbody = $("adminUsersTableBody");
         tbody.replaceChildren();
-
         filtered.forEach(user => {
-            const role = user.role || "User";
-
-            const projectCount = projects.filter(project =>
-                project.ownerEmail === user.email
-            ).length;
-
             const row = tbody.insertRow();
-
             row.insertCell().textContent = user.fullName;
             row.insertCell().textContent = user.email;
 
+            const role = user.role || "User";
             const badge = document.createElement("span");
             badge.className = `admin-role-badge ${role.toLowerCase()}`;
             badge.textContent = role;
             row.insertCell().appendChild(badge);
-
-            row.insertCell().textContent = projectCount;
+            row.insertCell().textContent = user.status || "Unknown";
+            row.insertCell().textContent = String(user.projectCount ?? 0);
 
             const button = document.createElement("button");
+            button.type = "button";
             button.className = "admin-view-button";
             button.textContent = "View Details";
-
-            button.onclick = () => {
-                localStorage.setItem("selectedAdminUser", user.email);
-                window.location.href = window.IntelliSERoutes.adminUserDetails;
-            };
-
+            button.addEventListener("click", () => {
+                window.location.href = window.IntelliSERoutes.adminUserDetailsUrl(user.id);
+            });
             row.insertCell().appendChild(button);
         });
 
         $("adminUserCount").textContent = `${filtered.length} Users`;
-        $("adminEmptyState").hidden = filtered.length !== 0;
+        emptyState.hidden = filtered.length !== 0;
+        emptyState.querySelector("h3").textContent = users.length ? "No Users Found" : "No Registered Users";
+        emptyState.querySelector("p").textContent = users.length
+            ? "No users match your search or selected role."
+            : "There are no user accounts to display.";
     }
 
     $("adminSearchInput").addEventListener("input", renderUsers);
     $("adminRoleFilter").addEventListener("change", renderUsers);
 
-    renderUsers();
+    try {
+        const response = await window.IntelliSEApi.request("/api/admin/users");
+        if (!Array.isArray(response)) throw new Error("The server returned an unexpected users response.");
+        users = response.map(user => ({
+            id: user.id,
+            fullName: user.fullName || "",
+            email: user.email || "",
+            role: user.role || "User",
+            status: user.status || "Unknown",
+            projectCount: Number.isFinite(user.projectCount) ? user.projectCount : 0
+        }));
+        renderUsers();
+    } catch (error) {
+        if (error.status === 401) {
+            window.IntelliSE.clearProfile();
+            location.replace(window.IntelliSERoutes.login);
+            return;
+        }
+        errorMessage.textContent = error.status === 403
+            ? "Your account is not authorized to view registered users."
+            : error.message || "Unable to load registered users. Please try again.";
+        errorMessage.hidden = false;
+        emptyState.hidden = true;
+    } finally {
+        loading.hidden = true;
+    }
 });

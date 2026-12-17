@@ -10,10 +10,13 @@ from google.genai import types
 from schemas import (
     ClarificationAnswersInput,
     ClarificationResult,
+    AnalysisFindings,
     ContextDiagramResult,
     ProjectInput,
     RequirementsGenerationInput,
     RequirementsResult,
+    RequirementCoverageAssessment,
+    RequirementCoverageInput,
     SRSInput,
     SRSResult,
     validate_srs_coverage,
@@ -155,6 +158,10 @@ def analyze_project(project: ProjectInput) -> ClarificationResult:
     Your task is to determine whether the provided information
     is sufficient to generate accurate software requirements.
 
+    Also report concise lists of missing, ambiguous, and conflicting
+    information found in the description. Do not infer issues that are not
+    supported by the text.
+
     Rules:
     - Identify only essential missing, ambiguous, or conflicting information.
     - Ask questions only when missing information prevents
@@ -175,7 +182,8 @@ def analyze_project(project: ProjectInput) -> ClarificationResult:
       needsClarification = false and an empty questions list.
     - Do not generate functional or non-functional requirements.
 
-    Return the result using the required JSON structure.
+    Return the result using the required JSON structure, including
+    missingInformation, ambiguousInformation, and conflictingInformation.
     """
 
     response = client.models.generate_content(
@@ -212,6 +220,9 @@ def reanalyze_project(
     Analyze the project using the original description
     and the user's clarification answers.
 
+    Also report concise lists of remaining missing, ambiguous, and conflicting
+    information, considering all previous answers. Do not repeat resolved items.
+
     Project Name: {data.project_name}
 
     Original Project Description:
@@ -224,6 +235,12 @@ def reanalyze_project(
     - Consider both the original description and user answers.
     - Treat clear user answers as additional project information.
     - Do not ignore or contradict the user's answers.
+    - If the user explicitly says a detail is unknown or not specified,
+      treat that as a clear answer. Do not repeat the same question or ask a
+      narrower follow-up about that detail.
+    - Proceed using only confirmed project information. Keep unspecified
+      rules, report metrics, and permissions out of generated requirements.
+      Record those details as remaining missing information instead.
     - Identify only essential missing, ambiguous, or conflicting information.
     - Do not repeat questions that have already been answered clearly.
     - If an answer conflicts with the original description,
@@ -231,9 +248,13 @@ def reanalyze_project(
     - Do not ask about optional features or technical implementation details.
     - If the available information is sufficient,
       return needsClarification = false and an empty questions list.
+    - An explicitly acknowledged unknown detail does not by itself require
+      another clarification round. Continue at the level of detail supported
+      by the available information.
     - Do not generate functional or non-functional requirements.
 
-    Return the result using the required JSON structure.
+    Return the result using the required JSON structure, including
+    missingInformation, ambiguousInformation, and conflictingInformation.
     """
 
     response = client.models.generate_content(
@@ -253,6 +274,116 @@ def reanalyze_project(
         raise ValueError("Gemini returned an empty response")
 
     return ClarificationResult.model_validate_json(response.text)
+
+
+def analyze_requirement_coverage(data: RequirementCoverageInput) -> AnalysisFindings:
+    requirements_text = "\n".join(
+        f"- {item.requirement_id} ({item.type}): {item.description}"
+        for item in data.requirements
+    )
+    answers_text = "\n".join(
+        f"Question: {item.question}\nAnswer: {item.answer}"
+        for item in data.answers
+    ) or "No saved clarification answers."
+    findings_text = json.dumps(
+        {
+            "baseline": data.baseline_findings.model_dump(by_alias=True),
+            "previouslyUnresolved": data.previous_findings.model_dump(by_alias=True),
+        },
+        ensure_ascii=False,
+    )
+    prompt = f"""
+    You are a professional software requirements coverage analyst.
+
+    Perform a fresh coverage evaluation of every finding in the original
+    baseline against the latest saved requirements. The prior analysis can be
+    stale. Do not copy prior findings without checking the current requirement
+    descriptions individually.
+
+    Project Name: {data.project_name}
+    Original Project Description:
+    {data.project_description}
+
+    Saved clarification questions and user answers:
+    {answers_text}
+
+    Latest saved requirements from the project's database:
+    {requirements_text}
+
+    Original findings baseline and findings that remained unresolved last time:
+    {findings_text}
+
+    For every baseline finding, return exactly one assessment with the original
+    finding text. Set resolved=true only when one or more latest saved
+    requirements directly provide all details asked for. Cite each supporting
+    requirement using its exact requirementId and an exact quote copied from
+    that requirement's description. A related topic or the fact that an
+    earlier analysis marked an item missing is not evidence. If requirements
+    only partially cover the finding, set resolved=false. For example, a
+    requirement that blocks registration for academic or financial holds and
+    releases the block after authorized staff resolve them still does not name
+    the specific hold types, if the finding asks which types.
+
+    The project description and clarification answers are context for
+    interpreting a finding. They do not count as implementation coverage.
+    Assess every item in each baseline category, including items absent from
+    previouslyUnresolved. Do not add findings that are absent from the baseline.
+    """
+
+    response = client.models.generate_content(
+        model=MODEL_NAME,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=clean_schema(
+                RequirementCoverageAssessment.model_json_schema(by_alias=True)
+            ),
+            temperature=0.1,
+            max_output_tokens=2500,
+        ),
+    )
+    if not response.text:
+        raise ValueError("Gemini returned an empty response")
+    assessment = RequirementCoverageAssessment.model_validate_json(response.text)
+
+    requirement_by_id = {item.requirement_id: item.description for item in data.requirements}
+    baseline_categories = {
+        "missing_information": data.baseline_findings.missing_information,
+        "ambiguous_information": data.baseline_findings.ambiguous_information,
+        "conflicting_information": data.baseline_findings.conflicting_information,
+    }
+    assessed_categories = {
+        "missing_information": assessment.missing_information,
+        "ambiguous_information": assessment.ambiguous_information,
+        "conflicting_information": assessment.conflicting_information,
+    }
+
+    def normalize(value: str) -> str:
+        return " ".join(value.casefold().split())
+
+    unresolved: dict[str, list[str]] = {}
+    for category, baseline_findings in baseline_categories.items():
+        assessments_by_finding = {}
+        for item in assessed_categories[category]:
+            key = normalize(item.finding)
+            if key in assessments_by_finding:
+                continue
+            assessments_by_finding[key] = item
+
+        unresolved[category] = []
+        for finding in baseline_findings:
+            item = assessments_by_finding.get(normalize(finding))
+            citations_are_valid = bool(item and item.evidence)
+            if citations_are_valid:
+                for citation in item.evidence:
+                    description = requirement_by_id.get(citation.requirement_id)
+                    if description is None or normalize(citation.quote) not in normalize(description):
+                        citations_are_valid = False
+                        break
+            if item is None or not item.resolved or not citations_are_valid:
+                unresolved[category].append(finding)
+
+    return AnalysisFindings(**unresolved)
 
 
 
@@ -409,6 +540,10 @@ def generate_srs(data: SRSInput) -> SRSResult:
     - Preserve every approved functional and
     non-functional requirement.
 
+    - Preserve the exact input ID for each approved
+    requirement in the corresponding SRS requirement.
+    Do not renumber, normalize, or infer IDs.
+
     - Do not unnecessarily split one requirement into
     multiple requirements or combine unrelated requirements.
 
@@ -466,11 +601,13 @@ def generate_srs(data: SRSInput) -> SRSResult:
 
     IDENTIFIERS AND OUTPUT:
 
-    - Assign sequential IDs to functional requirements:
-    FR-001, FR-002, and so on.
+    - Preserve each input functional requirement ID exactly.
+    If an input ID is absent, assign sequential IDs beginning
+    with FR-001.
 
-    - Assign sequential IDs to non-functional requirements:
-    NFR-001, NFR-002, and so on.
+    - Preserve each input non-functional requirement ID exactly.
+    If an input ID is absent, assign sequential IDs beginning
+    with NFR-001.
 
     - Each functional requirement must contain an ID
     and description.

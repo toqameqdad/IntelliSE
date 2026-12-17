@@ -1,5 +1,7 @@
 import json
 import logging
+import hmac
+import os
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
@@ -11,6 +13,8 @@ from ai_errors import generation_error_response
 from schemas import (
     ClarificationAnswersInput,
     ClarificationResult,
+    RequirementCoverageInput,
+    AnalysisFindings,
     ContextDiagramResult,
     ProjectInput,
     RequirementsGenerationInput,
@@ -33,6 +37,7 @@ from gemini_service import (
     analyze_project,
     generate_requirements,
     reanalyze_project,
+    analyze_requirement_coverage,
     generate_srs,
     generate_context_diagram,
     generate_use_case_diagram,
@@ -51,6 +56,24 @@ app = FastAPI(
     title="IntelliSE AI Service",
     version="1.0.0",
 )
+
+
+@app.middleware("http")
+async def protect_internal_ai_endpoints(request, call_next):
+    # Keep the hidden pre-API diagram aliases behind the same service boundary.
+    # They still invoke Gemini and remain available to older clients.
+    internal_ai_path = request.url.path.startswith("/api/ai/") or request.url.path in {
+        "/generate-activity-diagram",
+        "/generate-object-diagram",
+    }
+    if internal_ai_path:
+        service_key = os.getenv("INTELLISE_INTERNAL_API_KEY", "")
+        supplied_key = request.headers.get("X-IntelliSE-Service-Key", "")
+        if not service_key:
+            return JSONResponse(status_code=503, content={"code": "AI_SERVICE_NOT_CONFIGURED", "message": "AI service is not configured."})
+        if not hmac.compare_digest(service_key, supplied_key):
+            return JSONResponse(status_code=401, content={"code": "UNAUTHORIZED", "message": "Unauthorized."})
+    return await call_next(request)
 
 
 @app.get("/health")
@@ -83,6 +106,18 @@ def process_clarification_answers(
     except Exception as exc:
         logger.exception("Clarification answer processing failed")
         return generation_error_response(exc, "Failed to reanalyze project information.")
+
+
+@app.post(
+    "/api/ai/requirements/analyze-coverage",
+    response_model=AnalysisFindings,
+)
+def analyze_saved_requirement_coverage(data: RequirementCoverageInput):
+    try:
+        return analyze_requirement_coverage(data)
+    except Exception as exc:
+        logger.exception("Saved requirement coverage analysis failed")
+        return generation_error_response(exc, "Failed to analyze saved requirement coverage.")
 
 
 @app.post(

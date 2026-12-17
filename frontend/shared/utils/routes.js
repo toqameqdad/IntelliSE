@@ -1,4 +1,4 @@
-window.IntelliSERoutes = Object.freeze({
+const routes = {
     home: "/index.html",
     login: "/pages/auth/login.html",
     signup: "/pages/auth/signup.html",
@@ -12,5 +12,40 @@ window.IntelliSERoutes = Object.freeze({
     workspace: "/pages/workspace/workspace.html",
     account: "/pages/account/account-settings.html",
     adminDashboard: "/pages/admin/admin-dashboard.html",
-    adminUserDetails: "/pages/admin/admin-user-details.html"
-});
+    adminUserDetails: "/pages/admin/admin-user-details.html",
+    adminUserDetailsUrl(userId) {
+        const id = String(userId ?? "");
+        if (!/^\d+$/.test(id) || !Number.isSafeInteger(Number(id)) || Number(id) < 1) {
+            throw new TypeError("A valid user ID is required.");
+        }
+        return `${routes.adminUserDetails}?userId=${encodeURIComponent(id)}`;
+    },
+    projectUrl(page, projectId) {
+        const id = String(projectId ?? "");
+        if (!/^\d+$/.test(id) || Number(id) < 1) {
+            throw new TypeError("A valid project ID is required.");
+        }
+        return `${page}?projectId=${encodeURIComponent(id)}`;
+    },
+    loadProject(projectId, api = window.IntelliSEApi) {
+        const id = String(projectId ?? "");
+        if (!/^\d+$/.test(id) || Number(id) < 1) {
+            throw new TypeError("A valid project ID is required.");
+        }
+        if (!api?.request) throw new TypeError("The authenticated API client is unavailable.");
+        return api.request(`/api/projects/${encodeURIComponent(id)}`);
+    },
+    dashboardStats(projects, isProjectCompleted) {
+        const completed = projects.filter(project => isProjectCompleted(project.id)).length;
+        return {
+            projects: projects.length,
+            completed,
+            inProgress: projects.length - completed,
+            journeyMessage: projects.length
+                ? "Open one of your projects to continue its next available workflow stage."
+                : "Create a project to begin your software engineering journey."
+        };
+    }
+};
+
+window.IntelliSERoutes = Object.freeze(routes);

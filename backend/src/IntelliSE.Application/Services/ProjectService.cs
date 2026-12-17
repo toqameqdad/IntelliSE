@@ -20,6 +20,9 @@ public class ProjectService : IProjectService
         CreateProjectRequestDto request,
         CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length < 2 || request.Name.Trim().Length > 200 ||
+            string.IsNullOrWhiteSpace(request.Description) || request.Description.Trim().Length < 20 || request.Description.Trim().Length > 10000)
+            throw new ArgumentException("Project name and description are invalid.");
         var project = new Project
         {
             Name = request.Name.Trim(),
@@ -76,6 +79,9 @@ public class ProjectService : IProjectService
         UpdateProjectRequestDto request,
         CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length < 2 || request.Name.Trim().Length > 200 ||
+            string.IsNullOrWhiteSpace(request.Description) || request.Description.Trim().Length < 20 || request.Description.Trim().Length > 10000)
+            throw new ArgumentException("Project name and description are invalid.");
         var project = await _projectRepository.GetByIdAndUserIdAsync(
             projectId,
             userId,
@@ -129,7 +135,8 @@ public class ProjectService : IProjectService
             Name = project.Name,
             Description = project.Description,
             CreatedAtUtc = project.CreatedAtUtc,
-            UpdatedAtUtc = project.UpdatedAtUtc
+            UpdatedAtUtc = project.UpdatedAtUtc,
+            WorkflowState = project.WorkflowState
         };
     }
 }

@@ -128,6 +128,8 @@
 
                 </div>
 
+                <p id="adminLoadingState" role="status">Loading registered users…</p>
+
                 <div class="admin-table-wrapper">
 
                     <table class="admin-users-table">
@@ -137,6 +139,7 @@
                                 <th scope="col">Name</th>
                                 <th scope="col">Email</th>
                                 <th scope="col">Role</th>
+                                <th scope="col">Status</th>
                                 <th scope="col">Projects</th>
                                 <th scope="col">Actions</th>
                             </tr>
@@ -190,14 +193,14 @@
         <p>&copy; 2026 IntelliSE. All rights reserved.</p>
     </footer>
 
-    <script src="/shared/utils/routes.js"></script>
+    <script src="/shared/utils/routes.js?v=admin-user-id-1"></script>
     <script src="/shared/services/api-client.js"></script>
     <script src="/shared/services/auth-service.js"></script>
     <script src="/shared/components/feedback.js"></script>
     <script src="/shared/guards/auth-guard.js"></script>
     <script src="/shared/guards/admin-guard.js"></script>
-    <script src="/shared/app.js"></script>
-    <script src="/pages/admin/admin-dashboard.js"></script>
+    <script src="/shared/app.js?v=admin-user-id-1"></script>
+    <script src="/pages/admin/admin-dashboard.js?v=admin-user-id-1"></script>
 
 </body>
 </html>

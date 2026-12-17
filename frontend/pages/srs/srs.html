@@ -1,648 +1,73 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>SRS Generation | IntelliSE</title>
-
     <link rel="stylesheet" href="/shared/styles/design-tokens.css">
     <link rel="stylesheet" href="/shared/styles/app.css">
     <link rel="stylesheet" href="/shared/styles/auth-feedback.css">
 </head>
-
 <body class="srs-page">
-
     <header>
-
         <nav class="navbar">
-
             <a href="/pages/dashboard/dashboard.html" class="logo"><img class="intellise-logo" src="/assets/images/intellise-logo.svg" alt="IntelliSE"></a>
-
-            <div class="nav-links">
-
-                <a href="/pages/dashboard/dashboard.html">
-                    Dashboard
-                </a>
-
-                <button
-                    type="button"
-                    id="logoutButton" data-logout
-                    class="nav-button">
-
-                    Logout
-
-                </button>
-
-            </div>
-
+            <div class="nav-links"><a href="/pages/dashboard/dashboard.html">Dashboard</a><button type="button" id="logoutButton" data-logout class="nav-button">Logout</button></div>
         </nav>
-
     </header>
-
-
     <main class="srs-container">
-
-        <!-- Page Header -->
-
         <section class="srs-header">
-
-            <span class="section-label">
-                SRS STAGE
-            </span>
-
+            <span class="section-label">SRS STAGE</span>
             <h1>SRS Generation</h1>
-
-            <p>
-                Generate, review, and refine the Software
-                Requirements Specification for your project.
-            </p>
-
+            <p>Generate, review, and refine the Software Requirements Specification for your project.</p>
         </section>
-
-
-        <!-- Project Information -->
-
         <section class="project-information">
-
-            <div class="project-information-header">
-
-                <div>
-
-                    <span class="section-label">
-                        PROJECT DETAILS
-                    </span>
-
-                    <h2>Project Information</h2>
-
-                </div>
-
-                <span
-                    id="srsRequirementsStatus"
-                    class="project-status">
-
-                    Checking Status...
-
-                </span>
-
-            </div>
-
-
+            <div class="project-information-header"><div><span class="section-label">PROJECT DETAILS</span><h2>Project Information</h2></div><span id="srsRequirementsStatus" class="project-status">Checking status…</span></div>
             <div class="project-details">
-
-                <div class="project-detail">
-
-                    <span>Project Name</span>
-
-                    <h3 id="srsProjectName">
-                        Loading...
-                    </h3>
-
-                </div>
-
-
-                <div class="project-detail project-description-detail">
-
-                    <span>Project Description</span>
-
-                    <p id="srsProjectDescription">
-                        Loading project information...
-                    </p>
-
-                </div>
-
+                <div class="project-detail"><span>Project Name</span><h3 id="srsProjectName">Loading…</h3></div>
+                <div class="project-detail project-description-detail"><span>Project Description</span><p id="srsProjectDescription">Loading project information…</p></div>
             </div>
-
-
-            <!-- Approved Requirements Summary -->
-
             <div class="approved-requirements-summary">
-
-                <div class="requirements-summary-card">
-
-                    <span>Functional Requirements</span>
-
-                    <h3 id="srsFunctionalCount">
-                        0
-                    </h3>
-
-                </div>
-
-
-                <div class="requirements-summary-card">
-
-                    <span>Non-Functional Requirements</span>
-
-                    <h3 id="srsNonFunctionalCount">
-                        0
-                    </h3>
-
-                </div>
-
+                <div class="requirements-summary-card"><span>Functional Requirements</span><h3 id="srsFunctionalCount">0</h3></div>
+                <div class="requirements-summary-card"><span>Non-Functional Requirements</span><h3 id="srsNonFunctionalCount">0</h3></div>
             </div>
-
         </section>
-
-
-        <!-- Requirements Approval Check -->
-
-        <section
-            id="srsLockedSection"
-            class="srs-locked-section"
-            hidden>
-
-            <h2>Requirements Approval Required</h2>
-
-            <p>
-                You must approve your project requirements
-                before generating the SRS document.
-            </p>
-
-            <a
-                href="/pages/requirements/requirements-analysis.html"
-                class="secondary-button">
-
-                Back to Requirements Analysis
-
-            </a>
-
+        <section id="srsLockedSection" class="srs-locked-section" hidden>
+            <h2>Requirements Approval Required</h2><p>Approve a requirements version before generating its SRS.</p>
+            <a href="/pages/requirements/requirements-analysis.html" class="secondary-button">Back to Requirements Analysis</a>
         </section>
-
-
-        <!-- SRS Generation -->
-
-        <section
-            id="srsGenerationSection"
-            class="srs-generation-section"
-            hidden>
-
-            <span class="section-label">
-                AI DOCUMENT GENERATION
-            </span>
-
-            <h2>Generate Your SRS</h2>
-
-            <p>
-                Generate a complete Software Requirements
-                Specification using your project information
-                and approved requirements.
-            </p>
-
-            <button
-                type="button"
-                id="generateSrsButton"
-                class="primary-button"
-                disabled>
-
-                Generate SRS
-
-            </button>
-
+        <section id="srsGenerationSection" class="srs-generation-section" hidden>
+            <span class="section-label">AI DOCUMENT GENERATION</span><h2>Generate Your SRS</h2>
+            <p>Generation uses the latest approved requirements version stored for this project.</p>
+            <button type="button" id="generateSrsButton" class="primary-button">Generate Complete SRS</button>
         </section>
-
-
-        <!-- Loading State -->
-
-        <section
-            id="srsLoading"
-            class="srs-loading"
-            role="status"
-            hidden>
-
-            <div class="loading-spinner"></div>
-
-            <h3>Generating Your SRS</h3>
-
-            <p>
-                Please wait while the AI generates
-                your complete SRS document.
-            </p>
-
-        </section>
-
-
-        <!-- Error Message -->
-
-        <section
-            id="srsError"
-            class="srs-error"
-            role="alert"
-            hidden>
-
-            <h3>Unable to Generate SRS</h3>
-
-            <p id="srsErrorMessage"></p>
-
-            <button
-                type="button"
-                id="retrySrsButton"
-                class="secondary-button">
-
-                Try Again
-
-            </button>
-
-        </section>
-
-
-        <!-- SRS Document -->
-
-        <section
-            id="srsDocumentSection"
-            class="srs-document-section"
-            hidden>
-
-            <div class="srs-document-header">
-
-                <div>
-
-                    <span class="section-label">
-                        AI GENERATED DOCUMENT
-                    </span>
-
-                    <h2>
-                        Software Requirements Specification
-                    </h2>
-
-                    <p>
-                        Review and edit the generated document
-                        before approving it.
-                    </p>
-
-                </div>
-
-                <button
-                    type="button"
-                    id="srsVersionHistoryButton"
-                    class="secondary-button">
-
-                    Version History
-
-                </button>
-
+        <section id="srsLoading" class="srs-loading" role="status" hidden><div class="loading-spinner"></div><h3>Generating your SRS</h3><p>The document is being prepared from the approved requirements.</p></section>
+        <section id="srsError" class="srs-error" role="alert" hidden><h3>Unable to complete SRS action</h3><p id="srsErrorMessage"></p><button type="button" id="retrySrsButton" class="secondary-button">Try Again</button></section>
+        <section id="srsDocumentSection" class="srs-document-section" hidden>
+            <div class="srs-document-header"><div><span class="section-label">SOFTWARE REQUIREMENTS SPECIFICATION</span><h2>Project SRS</h2><p>Edit and save the current draft. Approved versions are immutable.</p></div><button type="button" id="srsVersionHistoryButton" class="secondary-button">Version History</button></div>
+            <div class="srs-document-meta"><span id="srsDocumentStatus" class="document-status">Draft</span><span id="srsVersionNumber" class="document-version">Draft</span><span id="srsSaveStatus" class="save-status" role="status" aria-live="polite"></span></div>
+            <div class="srs-editor-toolbar">
+                <label for="srsSearch">Find in document</label><input id="srsSearch" type="search" placeholder="Search SRS text">
+                <label for="srsSectionSelect">Go to section</label>
+                <select id="srsSectionSelect"><option value="">Select a section</option>
+                    <option>1. Document Control</option><option>2. Table of Contents</option><option>3. Introduction</option><option>4. Overall Description</option><option>5. System Workflow and State Rules</option><option>6. Functional Requirements</option><option>7. Non-Functional Requirements</option><option>8. Data Requirements</option><option>9. Business Rules</option><option>10. External Interface Requirements</option><option>11. Acceptance Criteria</option><option>12. Items Reserved for Implementation Decisions</option>
+                </select>
             </div>
-
-
-            <!-- Document Status -->
-
-            <div class="srs-document-meta">
-
-                <span
-                    id="srsDocumentStatus"
-                    class="document-status">
-
-                    Draft
-
-                </span>
-
-                <span
-                    id="srsVersionNumber"
-                    class="document-version">
-
-                    Unapproved Draft
-
-                </span>
-
-                <span
-                    id="srsSaveStatus"
-                    class="save-status"
-                    role="status"
-                    aria-live="polite">
-                </span>
-
-            </div>
-
-
-            <!-- SRS Text Editor -->
-
             <div class="srs-editor-container">
-
-                <div class="srs-editor-header">
-
-                    <label for="srsEditor">
-                        SRS Document Editor
-                    </label>
-
-                    <span id="srsEditorMode">
-                        Editable
-                    </span>
-
-                </div>
-
-                <textarea
-                    id="srsEditor"
-                    class="srs-editor"
-                    rows="30"
-                    spellcheck="true"
-                    placeholder="The generated SRS document will appear here."
-                    disabled></textarea>
-
-                <div class="srs-editor-footer">
-
-                    <span id="srsWordCount">
-                        0 words
-                    </span>
-
-                    <span>
-                        Changes are saved automatically.
-                    </span>
-
-                </div>
-
+                <div class="srs-editor-header"><label for="srsEditor">SRS Document</label><span id="srsEditorMode">Editable</span></div>
+                <textarea id="srsEditor" class="srs-editor" rows="32" dir="auto" spellcheck="true" placeholder="Generate an SRS to start editing." aria-label="Editable SRS document"></textarea>
+                <div class="srs-editor-footer"><span id="srsWordCount">0 words</span><span id="srsEditorFooterStatus">Drafts are saved automatically.</span></div>
             </div>
-
-
-            <!-- Export Options -->
-
-            <div class="srs-export-section">
-
-                <h3>Export Document</h3>
-
-                <div class="srs-export-actions">
-
-                    <button
-                        type="button"
-                        id="exportSrsPdfButton"
-                        class="secondary-button"
-                        disabled>
-
-                        Export PDF
-
-                    </button>
-
-                    <button
-                        type="button"
-                        id="exportSrsDocxButton"
-                        class="secondary-button"
-                        disabled>
-
-                        Export DOCX
-
-                    </button>
-
-                </div>
-
-            </div>
-
-
-            <!-- SRS Approval Actions -->
-
-            <div class="srs-actions">
-
-                <button
-                    type="button"
-                    id="regenerateSrsButton"
-                    class="secondary-button"
-                    disabled>
-
-                    Regenerate SRS
-
-                </button>
-
-                <button
-                    type="button"
-                    id="approveSrsButton"
-                    class="primary-button"
-                    disabled>
-
-                    Approve &amp; Continue to Context Diagram
-
-                </button>
-
-            </div>
-
-
-            <p
-                id="srsApprovalMessage"
-                class="approval-message"
-                role="status"
-                aria-live="polite">
-            </p>
-
+            <div class="srs-export-section"><h3>Export</h3><div class="srs-export-actions"><button type="button" id="exportSrsPdfButton" class="secondary-button">Print / Export PDF</button><button type="button" id="exportSrsDocxButton" class="secondary-button">Export DOCX</button></div></div>
+            <div class="srs-actions"><button type="button" id="saveSrsDraftButton" class="secondary-button">Save Draft</button><button type="button" id="regenerateSrsButton" class="secondary-button">Regenerate SRS</button><button type="button" id="approveSrsButton" class="primary-button">Approve SRS</button><a id="nextStageLink" class="primary-button" href="/pages/diagrams/diagrams.html" hidden>Continue to Context Diagram</a></div>
+            <p id="srsApprovalMessage" class="approval-message" role="status" aria-live="polite"></p>
+            <section id="srsApprovalConfirm" class="srs-inline-confirm" hidden><h3>Approve this SRS?</h3><p>Approval creates an immutable version and unlocks the next workflow stage.</p><div class="dialog-actions"><button id="cancelSrsApprovalButton" type="button" class="secondary-button">Review More</button><button id="confirmSrsApprovalButton" type="button" class="primary-button">Confirm Approval</button></div></section>
+            <section id="srsRegenerateConfirm" class="srs-inline-confirm" hidden><h3>Replace the current draft?</h3><p>A newly generated draft replaces the current working document. Approved history remains available.</p><div class="dialog-actions"><button id="cancelSrsRegenerationButton" type="button" class="secondary-button">Cancel</button><button id="confirmSrsRegenerationButton" type="button" class="primary-button">Generate New Draft</button></div></section>
         </section>
-
-
-        <!-- Version History Dialog -->
-
-        <dialog
-            id="srsVersionHistoryDialog"
-            class="srs-dialog">
-
-            <div class="srs-dialog-header">
-
-                <div>
-
-                    <span class="section-label">
-                        APPROVED DOCUMENTS
-                    </span>
-
-                    <h2>Version History</h2>
-
-                </div>
-
-                <button
-                    type="button"
-                    id="closeSrsHistoryButton"
-                    class="secondary-button"
-                    aria-label="Close version history">
-
-                    Close
-
-                </button>
-
-            </div>
-
-            <p>
-                View or restore previously approved
-                versions of your SRS document.
-            </p>
-
-            <div
-                id="srsVersionsList"
-                class="srs-versions-list">
-
-                <div class="srs-empty-state">
-
-                    <h4>No Approved Versions Yet</h4>
-
-                    <p>
-                        Approved SRS versions will appear here.
-                    </p>
-
-                </div>
-
-            </div>
-
-        </dialog>
-
-
-        <!-- Version Preview Dialog -->
-
-        <dialog
-            id="srsVersionPreviewDialog"
-            class="srs-dialog">
-
-            <div class="srs-dialog-header">
-
-                <h2 id="srsVersionPreviewTitle">
-                    Version Preview
-                </h2>
-
-                <button
-                    type="button"
-                    id="closeSrsPreviewButton"
-                    class="secondary-button">
-
-                    Close
-
-                </button>
-
-            </div>
-
-            <pre
-                id="srsVersionPreviewContent"
-                class="srs-version-content"></pre>
-
-            <div class="dialog-actions">
-
-                <button
-                    type="button"
-                    id="restoreSrsVersionButton"
-                    class="primary-button"
-                    disabled>
-
-                    Restore This Version
-
-                </button>
-
-            </div>
-
-        </dialog>
-
-
-        <!-- Approval Confirmation -->
-
-        <dialog
-            id="srsApprovalDialog"
-            class="srs-dialog">
-
-            <h2>Approve SRS Document</h2>
-
-            <p>
-                Make sure you have reviewed the complete
-                SRS document before approving it.
-            </p>
-
-            <p>
-                The approved SRS will be used as the
-                source for diagram generation.
-            </p>
-
-            <div class="dialog-actions">
-
-                <button
-                    type="button"
-                    id="cancelSrsApprovalButton"
-                    class="secondary-button">
-
-                    Cancel
-
-                </button>
-
-                <button
-                    type="button"
-                    id="confirmSrsApprovalButton"
-                    class="primary-button">
-
-                    Confirm Approval
-
-                </button>
-
-            </div>
-
-        </dialog>
-
-
-        <!-- Regeneration Confirmation -->
-
-        <dialog
-            id="srsRegenerateDialog"
-            class="srs-dialog">
-
-            <h2>Regenerate SRS</h2>
-
-            <p>
-                Regenerating the SRS will replace the
-                current working document.
-            </p>
-
-            <p>
-                Previously approved versions will remain
-                available in Version History.
-            </p>
-
-            <div class="dialog-actions">
-
-                <button
-                    type="button"
-                    id="cancelSrsRegenerationButton"
-                    class="secondary-button">
-
-                    Cancel
-
-                </button>
-
-                <button
-                    type="button"
-                    id="confirmSrsRegenerationButton"
-                    class="primary-button">
-
-                    Regenerate SRS
-
-                </button>
-
-            </div>
-
-        </dialog>
-
-
-        <!-- Back Navigation -->
-
-        <div class="srs-navigation">
-
-            <a href="/pages/dashboard/dashboard.html" class="back-link">
-
-                Back to Dashboard
-
-            </a>
-
-        </div>
-
+        <section id="srsHistoryPanel" class="srs-history-panel" hidden><div class="srs-document-header"><div><span class="section-label">APPROVED DOCUMENTS</span><h2>Version History</h2></div><button type="button" id="closeSrsHistoryButton" class="secondary-button">Close</button></div><p>Only approved versions are listed. Restoring a version creates a new approved version.</p><div id="srsVersionsList" class="srs-versions-list"></div><section id="srsVersionPreview" class="srs-version-preview" hidden><div class="srs-document-header"><h3 id="srsVersionPreviewTitle">Version Preview</h3><button type="button" id="closeSrsPreviewButton" class="secondary-button">Close Preview</button></div><pre id="srsVersionPreviewContent" class="srs-version-content"></pre><button type="button" id="restoreSrsVersionButton" class="primary-button">Restore as New Version</button></section></section>
+        <div class="srs-navigation"><a href="/pages/dashboard/dashboard.html" class="back-link">Back to Dashboard</a></div>
     </main>
-
-
-    <!-- Footer -->
-
-    <footer class="footer">
-
-        <p>© 2026 IntelliSE. All rights reserved.</p>
-
-    </footer>
-
-
-    <!-- JavaScript -->
-
-    <script src="/shared/utils/routes.js"></script>
-    <script src="/shared/services/api-client.js"></script>
-    <script src="/shared/services/auth-service.js"></script>
-    <script src="/shared/components/feedback.js"></script>
-    <script src="/shared/guards/auth-guard.js"></script>
-    <script src="/shared/guards/admin-guard.js"></script>
-    <script src="/shared/app.js"></script>
-
-    <script src="/pages/srs/srs.js"></script>
-
+    <footer class="footer"><p>© 2026 IntelliSE. All rights reserved.</p></footer>
+    <script src="/shared/utils/routes.js"></script><script src="/shared/services/api-client.js"></script><script src="/shared/services/auth-service.js"></script><script src="/shared/components/feedback.js"></script><script src="/shared/guards/auth-guard.js"></script><script src="/shared/guards/admin-guard.js"></script><script src="/shared/app.js"></script><script src="/pages/srs/srs.js"></script>
 </body>
-
 </html>

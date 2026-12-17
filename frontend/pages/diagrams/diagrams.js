@@ -1,4 +1,6 @@
-(function () {
+window.IntelliSEProjectContextReady.then(project => {
+    if (!project) return;
+    (function () {
     const $ = id => document.getElementById(id);
     const ns = "http://www.w3.org/2000/svg";
 
@@ -880,7 +882,7 @@
 
     /* 12. Add Element */
 
-    function addElement() {
+    async function addElement() {
         if (!diagramData || isApproved()) return;
 
         const type = diagramTypes[currentDiagramIndex].type;
@@ -897,9 +899,9 @@
         let elementType = options[0];
 
         if (options.length > 1) {
-            const input = prompt(
+            const input = await window.IntelliSEFeedback.promptInline(
                 `Element type: ${options.join(", ")}`,
-                options[0]
+                options[0], { label: "Element type", acceptText: "Continue" }
             );
 
             if (input === null) return;
@@ -909,12 +911,12 @@
             );
 
             if (!elementType) {
-                alert("Invalid element type.");
+                window.IntelliSEFeedback.showToast("Invalid element type.", "error");
                 return;
             }
         }
 
-        const label = prompt("Enter element name:");
+        const label = await window.IntelliSEFeedback.promptInline("Enter element name:", "", { label: "Element name", acceptText: "Add" });
 
         if (!label || !label.trim()) return;
 
@@ -942,7 +944,7 @@
         if (!diagramData || isApproved()) return;
 
         if (diagramData.nodes.length < 2) {
-            alert("Add at least two elements first.");
+            window.IntelliSEFeedback.showToast("Add at least two elements first.", "warning");
             return;
         }
 
@@ -964,7 +966,7 @@
         updateEditorButtons();
     }
 
-    function handleRelationshipSelection(nodeId) {
+    async function handleRelationshipSelection(nodeId) {
         if (!relationshipSource) {
             relationshipSource = nodeId;
 
@@ -981,11 +983,11 @@
         }
 
         if (relationshipSource === nodeId) {
-            alert("Select a different element.");
+            window.IntelliSEFeedback.showToast("Select a different element.", "warning");
             return;
         }
 
-        const label = prompt("Enter relationship name:");
+        const label = await window.IntelliSEFeedback.promptInline("Enter relationship name:", "", { label: "Relationship name", acceptText: "Add" });
 
         if (label !== null) {
             diagramData.edges.push({
@@ -1002,7 +1004,7 @@
 
     /* 14. Edit Element */
 
-    function editSelectedElement() {
+    async function editSelectedElement() {
         if (!selectedElement || isApproved()) return;
 
         const collection = selectedElement.kind === "node"
@@ -1015,7 +1017,7 @@
 
         if (!item) return;
 
-        const label = prompt("Edit name:", item.label);
+        const label = await window.IntelliSEFeedback.promptInline("Edit name:", item.label, { label: "Name", acceptText: "Save" });
 
         if (label === null) return;
 
@@ -1029,10 +1031,10 @@
 
     /* 15. Delete Element */
 
-    function deleteSelectedElement() {
+    async function deleteSelectedElement() {
         if (!selectedElement || isApproved()) return;
 
-        if (!confirm("Delete the selected item?")) return;
+        if (!await window.IntelliSEFeedback.confirmInline("Delete the selected item? Any relationships connected to it will also be removed.", { acceptText: "Delete", danger: true })) return;
 
         const id = selectedElement.id;
 
@@ -1554,13 +1556,13 @@
         $("diagramVersionPreviewDialog").showModal();
     }
 
-    function restoreVersion() {
+    async function restoreVersion() {
         if (!selectedVersion) return;
 
         const sourceSrs = srsContent;
 
         if (!checkSrsApproval()) {
-            alert("The SRS must be approved first.");
+            window.IntelliSEFeedback.showToast("The SRS must be approved first.", "warning");
             return;
         }
 
@@ -1568,17 +1570,15 @@
             sourceSrs !== srsContent ||
             selectedVersion.srsContent !== srsContent
         ) {
-            alert(
-                "This version belongs to an outdated SRS."
-            );
+            window.IntelliSEFeedback.showToast("This version belongs to an outdated SRS.", "warning");
 
             return;
         }
 
         if (!canAccessDiagram(currentDiagramIndex)) return;
 
-        if (!confirm(
-            "Restore this version as a new approved version?"
+        if (!await window.IntelliSEFeedback.confirmInline(
+            "Restore this version as a new approved version? Existing versions will be preserved.", { acceptText: "Restore" }
         )) {
             return;
         }
@@ -1624,7 +1624,7 @@
             $("diagramSaveStatus").textContent =
                 "Save failed";
 
-            alert("Unable to restore the version.");
+            window.IntelliSEFeedback.showToast("Unable to restore the version.", "error");
 
             console.error(error);
             return;
@@ -1657,9 +1657,7 @@
         if (sourceSrs !== srsContent) {
             openDiagram(currentDiagramIndex);
 
-            alert(
-                "The SRS has changed. Please regenerate."
-            );
+            window.IntelliSEFeedback.showToast("The SRS has changed. Please regenerate.", "warning");
 
             return;
         }
@@ -1680,9 +1678,7 @@
         if (!checkSrsApproval()) {
             loadProjectInformation();
 
-            alert(
-                "The SRS has changed. Please regenerate."
-            );
+            window.IntelliSEFeedback.showToast("The SRS has changed. Please regenerate.", "warning");
 
             return;
         }
@@ -1690,9 +1686,7 @@
         if (sourceSrs !== srsContent) {
             openDiagram(currentDiagramIndex);
 
-            alert(
-                "The SRS has changed. Please regenerate."
-            );
+            window.IntelliSEFeedback.showToast("The SRS has changed. Please regenerate.", "warning");
 
             return;
         }
@@ -1711,7 +1705,7 @@
         validateDiagramConsistency();
 
         if (!saveDiagram()) {
-            alert("Unable to save the diagram.");
+            window.IntelliSEFeedback.showToast("Unable to save the diagram.", "error");
             return;
         }
 
@@ -1839,4 +1833,5 @@
         openDiagram(currentDiagramIndex);
     }
 
-})();
+    })();
+});

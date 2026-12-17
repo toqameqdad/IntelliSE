@@ -1,971 +1,153 @@
-let requirements = [];
-let editingIndex = null;
-let approved = false;
-
-const functionalList = document.getElementById("functionalRequirementsList");
-const nonFunctionalList = document.getElementById("nonFunctionalRequirementsList");
-
-const functionalCount = document.getElementById("functionalCount");
-const nonFunctionalCount = document.getElementById("nonFunctionalCount");
-
-const approveButton = document.getElementById("approveRequirementsButton");
-const regenerateButton = document.getElementById("regenerateRequirementsButton");
-const approvalMessage = document.getElementById("approvalMessage");
-
-const addFunctionalButton = document.getElementById("addFunctionalRequirementButton");
-const addNonFunctionalButton = document.getElementById("addNonFunctionalRequirementButton");
-
-const requirementDialog = document.getElementById("requirementDialog");
-const requirementForm = document.getElementById("requirementForm");
-const requirementDialogTitle = document.getElementById("requirementDialogTitle");
-
-const requirementId = document.getElementById("requirementId");
-const requirementDescription = document.getElementById("requirementDescription");
-const requirementType = document.getElementById("requirementType");
-const requirementPriority = document.getElementById("requirementPriority");
-const requirementSource = document.getElementById("requirementSource");
-const requirementRationale = document.getElementById("requirementRationale");
-
-const cancelRequirementButton = document.getElementById("cancelRequirementButton");
-
-const saveStatus = document.getElementById("saveStatus");
-const versionHistoryButton = document.getElementById("versionHistoryButton");
-
-
-/* 1. Project Storage */
-
-const selectedProject = getStoredData(
-    "selectedIntelliSEProject",
-    null
-);
-
-const activeProject = selectedProject
-    ? projects.find(project =>
-        String(project.id) === String(selectedProject.id)
-    )
-    : null;
-
-const projectId = activeProject
-    ? String(activeProject.id)
-    : null;
-
-const storageKey = projectId
-    ? `requirements_${projectId}`
-    : null;
-
-const approvedKey = projectId
-    ? `approvedRequirements_${projectId}`
-    : null;
-
-const versionsKey = projectId
-    ? `requirementVersions_${projectId}`
-    : null;
-
-
-/* 2. Escape HTML */
-
-function escapeHTML(value) {
-
-    return String(value ?? "").replace(/[&<>"']/g, character => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-    })[character]);
-
-}
-
-
-/* 3. Approval Message */
-
-function showMessage(message, type = "") {
-
-    approvalMessage.textContent = message;
-    approvalMessage.className = "approval-message " + type;
-
-}
-
-
-/* 4. Create Requirement Card */
-
-function createRequirementCard(requirement, index) {
-
-    return `
-        <article class="requirement-card">
-
-            <div class="requirement-card-top">
-
-                <span class="requirement-id">
-                    ${escapeHTML(requirement.id)}
-                </span>
-
-                <span class="priority-badge ${requirement.priority === "Must" ? "must" : "should"}">
-                    ${escapeHTML(requirement.priority)}
-                </span>
-
-            </div>
-
-            <p class="requirement-description">
-                ${escapeHTML(requirement.description)}
-            </p>
-
-            <div class="requirement-card-details">
-
-                <span class="requirement-source">
-                    <strong>Source:</strong>
-                    ${escapeHTML(requirement.source)}
-                </span>
-
-                <span class="requirement-type">
-                    ${escapeHTML(requirement.type)}
-                </span>
-
-            </div>
-
-            <div class="requirement-rationale">
-
-                <strong>Rationale:</strong>
-                ${escapeHTML(requirement.rationale)}
-
-            </div>
-
-            <div class="requirement-card-footer">
-
-                <div class="requirement-actions">
-
-                    <button
-                        type="button"
-                        class="edit-requirement"
-                        data-index="${index}">
-                        Edit
-                    </button>
-
-                    <button
-                        type="button"
-                        class="delete-requirement delete-requirement-button"
-                        data-index="${index}">
-                        Delete
-                    </button>
-
-                </div>
-
-            </div>
-
-        </article>
-    `;
-
-}
-
-
-/* 5. Update Project Status */
-
-function updateProjectStatus() {
-
-    if (!activeProject) {
-        return;
-    }
-
-    let status = "New Project";
-
-    if (approved) {
-
-        status = "Requirements Approved";
-
-    } else if (requirements.length > 0) {
-
-        status = "In Progress";
-
-    }
-
-    activeProject.status = status;
-
-    try {
-
-        localStorage.setItem(
-            "selectedIntelliSEProject",
-            JSON.stringify(activeProject)
-        );
-
-        saveProjects();
-
-    } catch (error) {
-
-        console.error("Unable to save project status.", error);
-
-    }
-
-    if (analysisProjectStatus) {
-
-        analysisProjectStatus.textContent = status;
-
-    }
-
-}
-
-
-/* 6. Render Requirements */
-
-function renderRequirements() {
-
-    const functionalRequirements = requirements
-        .map((requirement, index) => ({ requirement, index }))
-        .filter(item => item.requirement.type === "Functional");
-
-    const nonFunctionalRequirements = requirements
-        .map((requirement, index) => ({ requirement, index }))
-        .filter(item => item.requirement.type === "Non-Functional");
-
-
-    functionalCount.textContent = functionalRequirements.length;
-
-    nonFunctionalCount.textContent = nonFunctionalRequirements.length;
-
-
-    functionalList.innerHTML = functionalRequirements.length > 0
-
-        ? functionalRequirements.map(item =>
-            createRequirementCard(item.requirement, item.index)
-        ).join("")
-
-        : `
-            <div class="requirements-empty-state">
-
-                <h4>No Functional Requirements Yet</h4>
-
-                <p>
-                    Generated functional requirements
-                    will appear here.
-                </p>
-
-            </div>
-        `;
-
-
-    nonFunctionalList.innerHTML = nonFunctionalRequirements.length > 0
-
-        ? nonFunctionalRequirements.map(item =>
-            createRequirementCard(item.requirement, item.index)
-        ).join("")
-
-        : `
-            <div class="requirements-empty-state">
-
-                <h4>No Non-Functional Requirements Yet</h4>
-
-                <p>
-                    Generated non-functional requirements
-                    will appear here.
-                </p>
-
-            </div>
-        `;
-
-
-    updateButtons();
-
-}
-
-
-/* 7. Update Buttons */
-
-function updateButtons() {
-
-    approveButton.disabled =
-        requirements.length === 0 || !projectId;
-
-    approveButton.textContent = approved
-        ? "Continue to SRS"
-        : "Approve & Continue to SRS";
-
-    regenerateButton.disabled = !projectId;
-
-    addFunctionalButton.disabled = !projectId;
-
-    addNonFunctionalButton.disabled = !projectId;
-
-}
-
-/* 8. Generate Requirement ID */
-
-function generateRequirementId(type) {
-
-    const prefix = type === "Functional" ? "FR" : "NFR";
-
-    const numbers = requirements
-        .filter(requirement =>
-            requirement.id.startsWith(prefix + "-")
-        )
-        .map(requirement =>
-            Number(requirement.id.split("-")[1])
-        )
-        .filter(number =>
-            Number.isInteger(number)
-        );
-
-    const nextNumber = numbers.length > 0
-        ? Math.max(...numbers) + 1
-        : 1;
-
-    return `${prefix}-${String(nextNumber).padStart(3, "0")}`;
-
-}
-
-
-/* 9. Save Requirements */
-
-function saveRequirements() {
-
-    if (!storageKey) {
-
-        saveStatus.textContent = "Project ID is missing";
-        saveStatus.className = "save-status error";
-
-        return false;
-
-    }
-
-    try {
-
-        localStorage.setItem(
-            storageKey,
-            JSON.stringify(requirements)
-        );
-
-        saveStatus.textContent = "All changes saved";
-        saveStatus.className = "save-status";
-
-        return true;
-
-    } catch (error) {
-
-        saveStatus.textContent = "Unable to save changes";
-        saveStatus.className = "save-status error";
-
-        console.error(error);
-
-        return false;
-
-    }
-
-}
-
-
-/* 10. Load Requirements */
-
-function loadRequirements() {
-
-    if (!storageKey) {
-        return;
-    }
-
-    try {
-
-        const savedRequirements = localStorage.getItem(storageKey);
-
-        if (savedRequirements) {
-
-            const data = JSON.parse(savedRequirements);
-
-            if (Array.isArray(data)) {
-
-                requirements = normalizeRequirements(data);
-
-            }
-
-        }
-
-        const savedApproval = localStorage.getItem(approvedKey);
-
-        approved = savedApproval !== null &&
-            savedApproval === JSON.stringify(requirements);
-
-    } catch (error) {
-
-        console.error("Unable to load requirements.", error);
-
-    }
-
-}
-
-
-/* 11. Handle Requirement Changes */
-
-function requirementsChanged() {
-
-    approved = false;
-
-    showMessage("");
-
-    renderRequirements();
-
-    if (saveRequirements()) {
-
-        try {
-
-            localStorage.removeItem(approvedKey);
-
-            updateProjectStatus();
-
-        } catch (error) {
-
-            showMessage(
-                "Unable to update approval status.",
-                "error"
-            );
-
-            console.error(error);
-
-        }
-
-    }
-
-}
-
-
-/* 12. Add Requirement */
-
-function addRequirement(type) {
-
-    if (!projectId) {
-        return;
-    }
-
-    editingIndex = null;
-
-    requirementForm.reset();
-
-    requirementDialogTitle.textContent = "Add Requirement";
-
-    requirementId.value = "";
-
-    requirementType.value = type;
-
-    requirementPriority.value = "Must";
-
-    requirementSource.value = "User";
-
-    requirementDialog.showModal();
-
-}
-
-
-/* 13. Edit Requirement */
-
-function editRequirement(index) {
-
-    const requirement = requirements[index];
-
-    if (!requirement || !projectId) {
-        return;
-    }
-
-    editingIndex = index;
-
-    requirementDialogTitle.textContent = "Edit Requirement";
-
-    requirementId.value = requirement.id;
-
-    requirementDescription.value = requirement.description;
-
-    requirementType.value = requirement.type;
-
-    requirementPriority.value = requirement.priority;
-
-    requirementSource.value = requirement.source;
-
-    requirementRationale.value = requirement.rationale;
-
-    requirementDialog.showModal();
-
-}
-
-
-/* 14. Delete Requirement */
-
-function deleteRequirement(index) {
-
-    if (!requirements[index] || !projectId) {
-        return;
-    }
-
-    const confirmed = confirm(
-        "Are you sure you want to delete this requirement?"
-    );
-
-    if (!confirmed) {
-        return;
-    }
-
-    requirements.splice(index, 1);
-
-    requirementsChanged();
-
-}
-
-
-/* 15. Save Requirement Form */
-
-requirementForm.addEventListener("submit", function(event) {
-
-    event.preventDefault();
-
-    if (!projectId) {
-        return;
-    }
-
-    const description = requirementDescription.value.trim();
-
-    const type = requirementType.value;
-
-    const priority = requirementPriority.value;
-
-    const source = requirementSource.value.trim();
-
-    const rationale = requirementRationale.value.trim();
-
-
-    if (!description || !source || !rationale) {
-
-        alert("Please complete all requirement fields.");
-
-        return;
-
-    }
-
-    if (
-        !["Functional", "Non-Functional"].includes(type) ||
-        !["Must", "Should"].includes(priority)
-    ) {
-
-        alert("Please select a valid type and priority.");
-
-        return;
-
-    }
-
-
-    let id;
-
-    if (
-        editingIndex !== null &&
-        requirements[editingIndex] &&
-        requirements[editingIndex].type === type
-    ) {
-
-        id = requirements[editingIndex].id;
-
-    } else {
-
-        id = generateRequirementId(type);
-
-    }
-
-
-    const requirement = {
-
-        id: id,
-        type: type,
-        description: description,
-        priority: priority,
-        source: source,
-        rationale: rationale
-
+window.IntelliSEProjectContextReady.then(project => {
+    if (!project) return;
+    (() => {
+    const byId = id => document.getElementById(id);
+    const selected = (() => { try { return JSON.parse(localStorage.getItem("selectedIntelliSEProject") || "null"); } catch { return null; } })();
+    const projectId = selected?.id;
+    const listF = byId("functionalRequirementsList"), listN = byId("nonFunctionalRequirementsList");
+    const dialog = byId("requirementDialog"), form = byId("requirementForm");
+    let requirements = [], rounds = [], state = "RequirementsDraft", editingId = null, busy = false, selectedCategory = "Functional";
+
+    const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
+    const endpoint = `/api/projects/${encodeURIComponent(projectId || "0")}/requirements`;
+    const msg = (text, type = "") => { const el = byId("approvalMessage"); el.textContent = ""; el.hidden = true; if (type) window.IntelliSEFeedback?.showToast(text, type); };
+    const busyState = (value, analyzing = false) => {
+        busy = value;
+        const loading = byId("analysisLoading"); if (loading) loading.hidden = !value;
+        ["regenerateRequirementsButton", "approveRequirementsButton", "saveDraftButton", "submitAnswersButton"].forEach(id => { const el = byId(id); if (el) { el.disabled = value; el.setAttribute("aria-busy", String(value && analyzing && id === "regenerateRequirementsButton")); if (id === "regenerateRequirementsButton") el.textContent = value && analyzing ? "Analyzing…" : "Re-analyze Requirements"; } });
     };
-
-
-    if (editingIndex === null) {
-
-        requirements.push(requirement);
-
-    } else {
-
-        requirements[editingIndex] = requirement;
-
-    }
-
-
-    requirementDialog.close();
-
-    editingIndex = null;
-
-    requirementsChanged();
-
-});
-
-
-/* 16. Add Requirement Buttons */
-
-addFunctionalButton.addEventListener("click", function() {
-
-    addRequirement("Functional");
-
-});
-
-
-addNonFunctionalButton.addEventListener("click", function() {
-
-    addRequirement("Non-Functional");
-
-});
-
-
-/* 17. Cancel Requirement */
-
-cancelRequirementButton.addEventListener("click", function() {
-
-    requirementDialog.close();
-
-    editingIndex = null;
-
-});
-
-
-/* 18. Edit and Delete Events */
-
-document.addEventListener("click", function(event) {
-
-    const deleteButton = event.target.closest(".delete-requirement");
-
-    const editButton = event.target.closest(".edit-requirement");
-
-
-    if (deleteButton) {
-
-        deleteRequirement(
-            Number(deleteButton.dataset.index)
-        );
-
-    }
-
-
-    if (editButton) {
-
-        editRequirement(
-            Number(editButton.dataset.index)
-        );
-
-    }
-
-});
-
-
-/* 19. Save Version */
-
-function saveVersion() {
-
-    const versions = getStoredData(versionsKey, []);
-
-    versions.push({
-
-        version: versions.length + 1,
-
-        date: new Date().toISOString(),
-
-        requirements: JSON.parse(
-            JSON.stringify(requirements)
-        )
-
-    });
-
-    localStorage.setItem(
-        versionsKey,
-        JSON.stringify(versions)
-    );
-
-}
-
-
-/* 20. Version History */
-
-versionHistoryButton.addEventListener("click", function() {
-
-    if (!versionsKey) {
-
-        alert("Project ID is missing.");
-
-        return;
-
-    }
-
-    try {
-
-        const versions = getStoredData(versionsKey, []);
-
-        if (versions.length === 0) {
-
-            alert("No approved versions yet.");
-
-            return;
-
-        }
-
-        const history = versions.map(version =>
-
-            `Version ${version.version}\n` +
-            `Date: ${new Date(version.date).toLocaleString()}\n` +
-            `Requirements: ${version.requirements.length}`
-
-        ).join("\n\n");
-
-        alert(history);
-
-    } catch (error) {
-
-        alert("Unable to load version history.");
-
-        console.error(error);
-
-    }
-
-});
-
-
-/* 21. Approve Requirements */
-/* 21. Approve Requirements */
-
-approveButton.addEventListener("click", function() {
-
-    if (requirements.length === 0) {
-
-        showMessage(
-            "There are no requirements to approve.",
-            "error"
-        );
-
-        return;
-
-    }
-
-    if (!projectId) {
-
-        showMessage(
-            "Project ID is missing.",
-            "error"
-        );
-
-        return;
-
-    }
-
-    if (
-        approved &&
-        localStorage.getItem(approvedKey) ===
-            JSON.stringify(requirements) &&
-        localStorage.getItem(storageKey) ===
-            JSON.stringify(requirements)
-    ) {
-
-        window.location.href = window.IntelliSERoutes.srs;
-
-        return;
-
-    }
-
-    const confirmed = confirm(
-        "Are you sure you want to approve the requirements?"
-    );
-
-    if (!confirmed) {
-        return;
-    }
-
-    if (!saveRequirements()) {
-
-        showMessage(
-            "Please save your requirements before approval.",
-            "error"
-        );
-
-        return;
-
-    }
-
-    try {
-
-        saveVersion();
-
-        localStorage.setItem(
-            approvedKey,
-            JSON.stringify(requirements)
-        );
-
-        approved = true;
-
-        updateButtons();
-
-        updateProjectStatus();
-
-        showMessage(
-            "Requirements approved successfully!",
-            "success"
-        );
-
-        window.location.href = window.IntelliSERoutes.srs;
-
-    } catch (error) {
-
-        showMessage(
-            "Unable to approve requirements.",
-            "error"
-        );
-
-        console.error(error);
-
-    }
-
-});
-
-
-/* 22. Re-analyze Requirements */
-
-regenerateButton.addEventListener("click", function() {
-
-    showMessage(
-        "AI integration is not connected yet."
-    );
-
-});
-
-
-/* 23. Validate Generated Requirements */
-
-function normalizeRequirements(data) {
-
-    const usedIds = new Set();
-
-    return data
-
-        .filter(requirement =>
-
-            requirement &&
-
-            ["Functional", "Non-Functional"].includes(
-                requirement.type
-            ) &&
-
-            ["Must", "Should"].includes(
-                requirement.priority
-            ) &&
-
-            ["id", "description", "source", "rationale"].every(field =>
-
-                typeof requirement[field] === "string" &&
-
-                requirement[field].trim() !== ""
-
-            )
-
-        )
-
-        .map(requirement => ({
-
-            id: requirement.id.trim(),
-
-            type: requirement.type,
-
-            description: requirement.description.trim(),
-
-            priority: requirement.priority,
-
-            source: requirement.source.trim(),
-
-            rationale: requirement.rationale.trim()
-
-        }))
-
-        .filter(requirement => {
-
-            if (usedIds.has(requirement.id)) {
-                return false;
-            }
-
-            usedIds.add(requirement.id);
-
-            return true;
-
+    const setProjectInfo = result => {
+        byId("analysisProjectName").textContent = result.projectName;
+        byId("analysisProjectDescription").textContent = result.projectDescription;
+        byId("analysisProjectDate").textContent = selected?.createdAt ? new Date(selected.createdAt).toLocaleDateString("en-US") : "-";
+    };
+    const isApproved = () => state === "RequirementsApproved";
+    const matches = r => {
+        const term = byId("requirementSearch").value.trim().toLowerCase();
+        return !term || [r.requirementCode, r.description, r.source, r.rationale].join(" ").toLowerCase().includes(term);
+    };
+    function render() {
+        const filtered = requirements.filter(matches);
+        const card = r => `<article class="requirement-card"><div class="requirement-card-top"><span class="requirement-id" dir="ltr">${esc(r.requirementCode)}</span><span class="priority-badge ${r.priority === "Must" ? "must" : "should"}">${esc(r.priority)}</span></div><p class="requirement-description" dir="auto">${esc(r.description)}</p><div class="requirement-card-details"><span class="requirement-source"><strong>Source</strong>: <span data-user-content dir="auto">${esc(r.source)}</span></span><span class="requirement-type">${esc(r.type)}</span></div><div class="requirement-rationale"><strong>Rationale</strong>: <span data-user-content dir="auto">${esc(r.rationale)}</span></div><div class="requirement-card-footer"><div class="requirement-actions"><button type="button" class="edit-requirement" data-id="${r.id}">Edit</button><button type="button" class="delete-requirement delete-requirement-button" data-id="${r.id}">Delete</button></div></div></article>`;
+        const functional = filtered.filter(r => r.type === "Functional"), nonfunctional = filtered.filter(r => r.type === "Non-Functional");
+        byId("functionalCount").textContent = requirements.filter(r => r.type === "Functional").length;
+        byId("nonFunctionalCount").textContent = requirements.filter(r => r.type === "Non-Functional").length;
+        byId("functionalCardCount").textContent = byId("functionalCount").textContent;
+        byId("nonFunctionalCardCount").textContent = byId("nonFunctionalCount").textContent;
+        listF.innerHTML = functional.length ? functional.map(card).join("") : `<div class="requirements-empty-state"><h4>No Functional Requirements Yet</h4><p>Generated requirements will appear here.</p></div>`;
+        listN.innerHTML = nonfunctional.length ? nonfunctional.map(card).join("") : `<div class="requirements-empty-state"><h4>No Non-Functional Requirements Yet</h4><p>Generated requirements will appear here.</p></div>`;
+        document.querySelectorAll("[data-requirements-category]").forEach(button => {
+            const active = button.dataset.requirementsCategory === selectedCategory;
+            button.setAttribute("aria-pressed", String(active));
         });
-
-}
-
-
-/* 24. Display Generated Requirements */
-
-function displayGeneratedRequirements(generatedRequirements) {
-
-    if (!projectId) {
-        return;
+        document.querySelectorAll("[data-requirements-panel]").forEach(panel => { panel.hidden = panel.dataset.requirementsPanel !== selectedCategory; });
+        const functionalSelected = selectedCategory === "Functional";
+        const categoryName = functionalSelected ? "Functional Requirements" : "Non-Functional Requirements";
+        const categoryDescription = functionalSelected ? "Features and services that the system should provide." : "Quality attributes and system constraints.";
+        const categoryCount = requirements.filter(r => r.type === selectedCategory).length;
+        byId("selectedCategoryTitle").textContent = categoryName;
+        byId("selectedCategoryDescription").textContent = categoryDescription;
+        byId("selectedCategoryNumber").textContent = new Intl.NumberFormat("en").format(categoryCount);
+        const status = byId("analysisProjectStatus");
+        status.textContent = isApproved() ? "Approved" : requirements.length ? (state === "RequirementsPendingReview" ? "Pending Review" : "Draft") : "In Progress";
+        byId("approveRequirementsButton").disabled = busy || !requirements.length || isApproved() || rounds.some(r => r.status === "PendingAnswers");
+        byId("approveRequirementsButton").textContent = isApproved() ? "Requirements Approved" : "Approve Requirements";
+        byId("regenerateRequirementsButton").disabled = busy || !projectId || rounds.some(r => r.status === "PendingAnswers") || isApproved();
+        byId("saveDraftButton").disabled = busy || !requirements.length;
+        document.querySelectorAll("#addFunctionalRequirementButton, #addNonFunctionalRequirementButton").forEach(b => b.disabled = busy || !projectId);
+        byId("versionHistoryButton").disabled = !projectId;
+        byId("saveStatus").textContent = isApproved() ? "Approved version saved" : requirements.length ? "Draft stored on server" : "";
     }
-
-    if (!Array.isArray(generatedRequirements)) {
-
-        showMessage(
-            "Invalid requirements data.",
-            "error"
-        );
-
-        return;
-
+    function renderRounds() {
+        const pending = rounds.find(r => r.status === "PendingAnswers");
+        const section = byId("clarificationSection"); section.hidden = !pending;
+        if (!pending) return;
+        byId("clarificationQuestionsList").innerHTML = pending.questions.map(q => `<div class="form-group"><label for="answer-${q.id}">${esc(q.question)}</label><p>${esc(q.reason)} · ${esc(q.relatedArea)}</p><textarea id="answer-${q.id}" data-question-id="${q.id}" rows="3" maxlength="4000" required>${esc(q.answer || "")}</textarea></div>`).join("");
     }
-
-    const validRequirements = normalizeRequirements(
-        generatedRequirements
-    );
-
-    if (validRequirements.length === 0) {
-
-        showMessage(
-            "No valid requirements were received.",
-            "error"
-        );
-
-        return;
-
+    function updateFrom(result) {
+        requirements = result.requirements || []; rounds = result.clarificationRounds || []; state = result.workflowState || "RequirementsDraft";
+        const findings = result.analysisFindings || {};
+        [["missingInformation", "missingCount", "missingRequirementsList"], ["ambiguousInformation", "ambiguousCount", "ambiguousRequirementsList"], ["conflictingInformation", "conflictingCount", "conflictingRequirementsList"]].forEach(([key, countId, listId]) => {
+            const items = findings[key] || []; byId(countId).textContent = items.length; byId(listId).innerHTML = items.map(item => `<li>${esc(item)}</li>`).join("");
+        });
+        byId("analysisFindings").hidden = ![findings.missingInformation, findings.ambiguousInformation, findings.conflictingInformation].some(items => (items || []).length);
+        setProjectInfo(result); render(); renderRounds();
     }
-
-    requirements = validRequirements;
-
-    requirementsChanged();
-
-}
-
-
-window.displayGeneratedRequirements = displayGeneratedRequirements;
-
-
-/* 25. Initialize Page */
-
-loadRequirements();
-
-renderRequirements();
-
-if (!activeProject) {
-
-    showMessage(
-        "Please select a valid project from the dashboard.",
-        "error"
-    );
-
-} else {
-
-    if (requirements.length > 0) {
-
-        updateProjectStatus();
-
-        saveStatus.textContent = "All changes saved";
-        saveStatus.className = "save-status";
-
+    async function load() {
+        if (!projectId || !window.IntelliSEApi) { msg("Select a project from your dashboard to begin.", "error"); return; }
+        busyState(true);
+        try {
+            let result = await window.IntelliSEApi.request(endpoint);
+            updateFrom(result);
+            if (!requirements.length && !rounds.length) await analyze();
+        } catch (error) { msg(error.message, "error"); }
+        finally { busyState(false); }
     }
-
-    if (approved) {
-
-        showMessage(
-            "Requirements approved. You can continue to SRS.",
-            "success"
-        );
-
+    async function analyze() {
+        busyState(true, true);
+        try { const result = await window.IntelliSEApi.request(`${endpoint}/analyze`, { method: "POST", body: "{}" }); updateFrom(result); msg(rounds.some(r => r.status === "PendingAnswers") ? "Answer these questions so IntelliSE can refine the analysis." : "Analysis is ready for review.", "success"); }
+        catch (error) { msg(error.message, "error"); try { await refresh(); } catch {} }
+        finally { busyState(false); }
     }
-
-}
-
-updateButtons();
+    function openEditor(type, row = null) {
+        editingId = row?.id ?? null; form.reset();
+        byId("requirementDialogTitle").textContent = row ? "Edit Requirement" : "Add Requirement";
+        byId("requirementId").value = row?.requirementCode || "";
+        byId("requirementDescription").value = row?.description || "";
+        byId("requirementType").value = row?.type || type;
+        byId("requirementPriority").value = row?.priority || "Must";
+        byId("requirementSource").value = row?.source || "User";
+        byId("requirementRationale").value = row?.rationale || "";
+        dialog.showModal();
+    }
+    document.addEventListener("click", async event => {
+        const edit = event.target.closest(".edit-requirement"), del = event.target.closest(".delete-requirement");
+        if (edit) openEditor(null, requirements.find(r => r.id === Number(edit.dataset.id)));
+        if (del && await window.IntelliSEFeedback.confirmInline("Delete this draft requirement? This removes it from the current draft.", { acceptText: "Delete", danger: true })) {
+            try { await window.IntelliSEApi.request(`${endpoint}/${del.dataset.id}`, { method: "DELETE" }); await refresh(); }
+            catch (error) { msg(error.message, "error"); }
+        }
+    });
+    async function refresh() { const result = await window.IntelliSEApi.request(endpoint); updateFrom(result); }
+    document.querySelectorAll("[data-requirements-category]").forEach(button => button.addEventListener("click", () => {
+        selectedCategory = button.dataset.requirementsCategory;
+        render();
+    }));
+    byId("addFunctionalRequirementButton").addEventListener("click", () => openEditor("Functional"));
+    byId("addNonFunctionalRequirementButton").addEventListener("click", () => openEditor("Non-Functional"));
+    byId("cancelRequirementButton").addEventListener("click", () => dialog.close());
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const body = { description: byId("requirementDescription").value.trim(), type: byId("requirementType").value, priority: byId("requirementPriority").value, source: byId("requirementSource").value.trim(), rationale: byId("requirementRationale").value.trim() };
+        try { await window.IntelliSEApi.request(editingId ? `${endpoint}/${editingId}` : endpoint, { method: editingId ? "PUT" : "POST", body: JSON.stringify(body) }); dialog.close(); await refresh(); msg("Draft requirement saved.", "success"); }
+        catch (error) { msg(error.message, "error"); }
+    });
+    byId("regenerateRequirementsButton").addEventListener("click", analyze);
+    byId("requirementSearch").addEventListener("input", render);
+    byId("saveDraftButton").addEventListener("click", async () => {
+        try { const result = await window.IntelliSEApi.request(`${endpoint}/save`, { method: "POST", body: "{}" }); updateFrom(result); msg("Draft saved.", "success"); }
+        catch (error) { msg(error.message, "error"); }
+    });
+    byId("clarificationForm").addEventListener("submit", async event => {
+        event.preventDefault(); const pending = rounds.find(r => r.status === "PendingAnswers"); if (!pending) return;
+        const answers = [...event.currentTarget.querySelectorAll("[data-question-id]")].map(el => ({ questionId: Number(el.dataset.questionId), answer: el.value.trim() }));
+        if (answers.some(a => !a.answer)) { msg("Please answer every clarification question.", "error"); return; }
+        busyState(true);
+        try { const result = await window.IntelliSEApi.request(`${endpoint}/clarification-rounds/${pending.id}/answers`, { method: "POST", body: JSON.stringify({ answers }) }); updateFrom(result); msg("Answers saved and analysis updated.", "success"); }
+        catch (error) { msg(error.message, "error"); try { await refresh(); } catch {} }
+        finally { busyState(false); }
+    });
+    byId("approveRequirementsButton").addEventListener("click", async () => {
+        if (!await window.IntelliSEFeedback.confirmInline("Approve this requirements version? Later edits will create a new draft.", { acceptText: "Approve" })) return;
+        busyState(true);
+        try { await window.IntelliSEApi.request(`${endpoint}/approve`, { method: "POST", body: "{}" }); state = "RequirementsApproved"; render(); msg("Requirements approved and versioned.", "success"); }
+        catch (error) { msg(error.message, "error"); }
+        finally { busyState(false); }
+    });
+    byId("versionHistoryButton").addEventListener("click", async () => {
+        try { const versions = await window.IntelliSEApi.request(`${endpoint}/versions`); if (!versions.length) { window.IntelliSEFeedback.showToast("No approved versions yet.", "info"); return; } msg(versions.map(v => `Version ${v.versionNumber} · Approved: ${new Date(v.approvedAtUtc).toLocaleString("en-US")}`).join("  |  "), "info"); }
+        catch (error) { msg(error.message, "error"); }
+    });
+    load();
+    })();
+});

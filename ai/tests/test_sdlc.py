@@ -1,5 +1,6 @@
 
 import pytest
+import os
 
 from schemas import SDLCPhase, SDLCPlanResult
 from gemini_service import (
@@ -9,12 +10,13 @@ from gemini_service import (
 )
 
 from fastapi.testclient import TestClient
+os.environ.setdefault("INTELLISE_INTERNAL_API_KEY", "test-internal-key")
 from main import app
 from unittest.mock import patch, MagicMock
 from schemas import SDLCPlanInput, SDLCPlanResult, SDLCDurationUpdateInput
 
 
-client = TestClient(app)
+client = TestClient(app, headers={"X-IntelliSE-Service-Key": "test-internal-key"})
 
 
 def gemini_sdlc_json(plan):

@@ -8,12 +8,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
 using System.Text;
-using System.Threading.RateLimiting;
 using IntelliSE.API.Controllers;
+using IntelliSE.API.Configuration;
 
 
 
@@ -51,21 +50,6 @@ builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
     }
 }));
 
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy("auth", context =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 10,
-                Window = TimeSpan.FromMinutes(5),
-                QueueLimit = 0,
-                AutoReplenishment = true
-            }));
-});
-
 builder.Services.AddDbContext<IntelliSEDbContext>(options =>options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IPasswordHasher, PasswordHasherService>();
@@ -73,6 +57,7 @@ builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProjectRepository, ProjectRepository>();
 builder.Services.AddScoped<IProjectService, ProjectService>();
+builder.Services.AddHttpClient("IntelliSE.AI", client => client.Timeout = TimeSpan.FromSeconds(120));
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 
@@ -87,21 +72,6 @@ builder.Services.AddSwaggerGen(options =>
         Description = "IntelliSE Backend API"
     });
 
-    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-    {
-        Name = "Authorization",
-        Description = "JWT Authorization header using the Bearer scheme.",
-        In = ParameterLocation.Header,
-        Type = SecuritySchemeType.Http,
-        Scheme = "bearer",
-        BearerFormat = "JWT"
-    });
-
-    options.AddSecurityRequirement(document =>
-        new OpenApiSecurityRequirement
-        {
-            [new OpenApiSecuritySchemeReference("Bearer", document)] = []
-        });
 });
 
 builder.Services
@@ -150,6 +120,7 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
 
+
     app.UseSwaggerUI(options =>
     {
         options.SwaggerEndpoint(
@@ -157,14 +128,16 @@ if (app.Environment.IsDevelopment())
             "IntelliSE API v1");
 
         options.RoutePrefix = "swagger";
+
+        SwaggerCsrfInterceptor.Configure(options);
     });
+
 }
 
 
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseCors("Frontend");
-app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

@@ -28,6 +28,9 @@ public class ProjectsController : ControllerBase
         if (!TryGetCurrentUserId(out var userId))
             return Unauthorized();
 
+        if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length < 2 || string.IsNullOrWhiteSpace(request.Description) || request.Description.Trim().Length < 20)
+            return BadRequest(new { errors = new { project = new[] { "Project name and description are required (description must be at least 20 characters)." } } });
+
         var result = await _projectService.CreateAsync(
             userId,
             request,
@@ -83,6 +86,9 @@ public class ProjectsController : ControllerBase
     {
         if (!TryGetCurrentUserId(out var userId))
             return Unauthorized();
+
+        if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length < 2 || string.IsNullOrWhiteSpace(request.Description) || request.Description.Trim().Length < 20)
+            return BadRequest(new { errors = new { project = new[] { "Project name and description are required (description must be at least 20 characters)." } } });
 
         var result = await _projectService.UpdateAsync(
             id,

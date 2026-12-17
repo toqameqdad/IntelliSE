@@ -1,5 +1,7 @@
 
-(function () {
+window.IntelliSEProjectContextReady.then(project => {
+    if (!project) return;
+    (function () {
     "use strict";
 
     const $ = id => document.getElementById(id);
@@ -1178,7 +1180,7 @@
         $("methodologyVersionPreviewDialog").showModal();
     }
 
-    function restoreVersion() {
+    async function restoreVersion() {
         if (!selectedVersion) {
             return;
         }
@@ -1197,9 +1199,9 @@
             return;
         }
 
-        const confirmed = window.confirm(
+        const confirmed = await window.IntelliSEFeedback.confirmInline(
             "Restore this version as a new approved version? " +
-            "All previous versions will be preserved."
+            "All previous versions will be preserved.", { acceptText: "Restore" }
         );
 
         if (!confirmed) {
@@ -1400,4 +1402,5 @@
 
     initialize();
 
-})();
+    })();
+});

@@ -17,7 +17,7 @@
     }
 
     function safeMessage(status) {
-        if (status === 429) return "Too many attempts. Please wait a few minutes and try again.";
+        if (status === 429) return "The service is temporarily busy. Please try again later.";
         if (status === 503 || status === 502 || status === 504) return "IntelliSE is temporarily unavailable. Please try again later.";
         if (status >= 500) return "IntelliSE couldn't complete the request. Please try again later.";
         if (status === 400) return "Please review the information you entered.";
@@ -80,9 +80,13 @@
                 : null;
             throw new ApiError({
                 status: response.status,
-                code: response.status === 401 ? "unauthorized" : response.status === 409 ? "conflict" : response.status === 429 ? "rate-limited" : "unexpected",
+                code: response.status === 401 ? "unauthorized" : response.status === 409 ? "conflict" : response.status === 429 ? "service-busy" : "unexpected",
                 validationErrors,
-                message: safeMessage(response.status)
+                message: (response.status === 400 || response.status === 409) && typeof data?.message === "string"
+                    ? data.message.slice(0, 300)
+                    : typeof data?.title === "string" && response.status >= 500 && response.status < 600
+                        ? data.title.slice(0, 180)
+                        : safeMessage(response.status)
             });
         }
         return data;

@@ -286,9 +286,37 @@
             </div>
 
 
+            <div class="requirements-tools requirements-search-tools">
+                <label for="requirementSearch">Search requirements</label>
+                <input id="requirementSearch" type="search" placeholder="Search description, source, rationale…">
+            </div>
+
+            <section class="requirements-category-picker" aria-labelledby="requirementsCategoryHeading">
+                <div class="requirements-category-intro">
+                    <h3 id="requirementsCategoryHeading">Requirements Categories</h3>
+                    <p>Choose a category to review and manage its requirements.</p>
+                </div>
+                <div class="requirements-category-cards" role="group" aria-label="Requirements Categories">
+                    <button type="button" class="requirements-category-card functional-category-card" data-requirements-category="Functional" aria-pressed="true">
+                        <span class="category-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 .8.8L6 5m-2.5 7 .8.8L6 11m-2.5 7 .8.8L6 17"/></svg></span>
+                        <span class="category-card-copy"><strong>Functional Requirements</strong><span>Features and services that the system should provide.</span></span>
+                        <span id="functionalCardCount" class="category-card-count">0</span>
+                    </button>
+                    <button type="button" class="requirements-category-card nonfunctional-category-card" data-requirements-category="Non-Functional" aria-pressed="false">
+                        <span class="category-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 6v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3Z"/><path d="m8.5 12 2.2 2.2 4.8-4.8"/></svg></span>
+                        <span class="category-card-copy"><strong>Non-Functional Requirements</strong><span>Quality attributes and system constraints.</span></span>
+                        <span id="nonFunctionalCardCount" class="category-card-count">0</span>
+                    </button>
+                </div>
+                <div class="selected-category-summary" aria-live="polite">
+                    <div><h4 id="selectedCategoryTitle">Functional Requirements</h4><p id="selectedCategoryDescription">Features and services that the system should provide.</p></div>
+                    <span id="selectedCategoryCount" class="selected-category-count"><span id="selectedCategoryNumber">0</span> <span>requirements</span></span>
+                </div>
+            </section>
+
             <!-- Functional Requirements -->
 
-            <div class="requirements-category">
+            <div class="requirements-category" data-requirements-panel="Functional">
 
                 <div class="category-header">
 
@@ -298,10 +326,7 @@
                             FUNCTIONAL
                         </span>
 
-                        <h3>
-                            Functional Requirements
-                            (<span id="functionalCount">0</span>)
-                        </h3>
+                        <h3><span>Functional Requirements</span> (<span id="functionalCount">0</span>)</h3>
 
                         <p>
                             Features and services that
@@ -341,7 +366,7 @@
 
             <!-- Non-Functional Requirements -->
 
-            <div class="requirements-category">
+            <div class="requirements-category" data-requirements-panel="Non-Functional" hidden>
 
                 <div class="category-header">
 
@@ -351,10 +376,7 @@
                             NON-FUNCTIONAL
                         </span>
 
-                        <h3>
-                            Non-Functional Requirements
-                            (<span id="nonFunctionalCount">0</span>)
-                        </h3>
+                        <h3><span>Non-Functional Requirements</span> (<span id="nonFunctionalCount">0</span>)</h3>
 
                         <p>
                             Quality attributes and
@@ -397,6 +419,12 @@
             <div class="requirements-actions">
 
                 <button type="button"
+                        id="saveDraftButton"
+                        class="secondary-button">
+                    Save Draft
+                </button>
+
+                <button type="button"
                         id="regenerateRequirementsButton"
                         class="secondary-button"
                         disabled>
@@ -410,7 +438,7 @@
                         class="primary-button"
                         disabled>
 
-                    Approve &amp; Continue to SRS
+                    Approve Requirements
 
                 </button>
 
@@ -446,6 +474,7 @@
                     </label>
 
                     <textarea id="requirementDescription"
+                              dir="auto"
                               rows="4"
                               required></textarea>
 
@@ -495,6 +524,7 @@
 
                     <input type="text"
                            id="requirementSource"
+                           dir="auto"
                            required>
 
                 </div>
@@ -506,6 +536,7 @@
                     </label>
 
                     <textarea id="requirementRationale"
+                              dir="auto"
                               rows="3"
                               required></textarea>
 

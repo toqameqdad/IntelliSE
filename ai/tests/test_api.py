@@ -1,14 +1,20 @@
 import unittest
+import os
 
 from fastapi.testclient import TestClient
 from unittest.mock import patch
+os.environ.setdefault("INTELLISE_INTERNAL_API_KEY", "test-internal-key")
 from main import app
 
 
-client = TestClient(app)
+client = TestClient(app, headers={"X-IntelliSE-Service-Key": "test-internal-key"})
 
 
 class TestAPI(unittest.TestCase):
+    def test_ai_endpoint_rejects_missing_internal_service_key(self):
+        response = TestClient(app).post("/api/ai/requirements/clarify", json={"projectName": "Task Manager", "projectDescription": "A useful task management service for a small team."})
+        self.assertEqual(response.status_code, 401)
+
     def test_health_check(self):
         response = client.get("/health")
 

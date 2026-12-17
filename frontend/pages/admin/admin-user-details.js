@@ -1,164 +1,61 @@
-window.IntelliSERequireAdmin().then(admin => {
+window.IntelliSERequireAdmin().then(async admin => {
     if (!admin) return;
+
     const $ = id => document.getElementById(id);
-    const read = (key, fallback) =>
-        JSON.parse(localStorage.getItem(key)) || fallback;
+    const loading = $("adminDetailsLoading");
+    const content = $("adminDetailsContent");
+    const error = $("adminErrorMessage");
+    const params = new URLSearchParams(location.search);
+    const userId = params.get("userId");
+    const numericUserId = Number(userId);
 
-    const selectedEmail = localStorage.getItem("selectedAdminUser");
+    function showError(message) {
+        error.textContent = message;
+        error.hidden = false;
+    }
 
-    let users = read("users", []);
-    let projects = read("intelliSEProjects", []);
-
-    const user = users.find(u => u.email === selectedEmail);
-
-    if (admin?.role !== "Admin") {
+    if (admin.role !== "Admin") {
         $("adminAccessDenied").hidden = false;
+        loading.hidden = true;
         return;
     }
 
-    if (!user) {
-        $("adminErrorMessage").textContent = "User not found.";
-        $("adminErrorMessage").hidden = false;
+    if (!userId || !/^\d+$/.test(userId) || !Number.isSafeInteger(numericUserId) || numericUserId < 1) {
+        showError("A valid user ID was not provided. Return to the users list and select a user.");
+        loading.hidden = true;
         return;
     }
 
-    const isSelf = user.email === admin.email;
+    try {
+        const user = await window.IntelliSEApi.request(`/api/admin/users/${encodeURIComponent(numericUserId)}`);
+        if (!user || Number(user.id) !== numericUserId) {
+            showError("User not found.");
+            return;
+        }
 
-    function showMessage(id, message) {
-        $(id).textContent = message;
-        $(id).hidden = !message;
-    }
-
-    function renderDetails() {
-        const role = user.role || "User";
-
-        $("adminDetailsContent").hidden = false;
-        $("detailFullName").textContent = user.fullName;
-        $("detailEmail").textContent = user.email;
-        $("detailRole").textContent = role;
-        $("detailRoleSelect").value = role;
-
-        $("detailCreatedAt").textContent = user.createdAt
-            ? new Date(user.createdAt).toLocaleDateString("en-GB")
+        $("detailFullName").textContent = user.fullName || "Not available";
+        $("detailEmail").textContent = user.email || "Not available";
+        $("detailRole").textContent = user.role || "User";
+        $("detailRoleSelect").value = user.role || "User";
+        $("detailCreatedAt").textContent = user.createdAtUtc
+            ? new Date(user.createdAtUtc).toLocaleDateString("en-GB")
             : "Not available";
-
-        $("detailProjectCount").textContent = projects.filter(
-            p => p.ownerEmail === user.email
-        ).length;
-
-        $("detailRoleSelect").disabled = isSelf;
-        $("saveRoleButton").disabled = isSelf;
-        $("deleteUserButton").disabled = isSelf;
-
-        if (isSelf) {
-            showMessage("roleWarning", "You cannot change your own role.");
-            showMessage("deleteWarning", "You cannot delete your own account.");
+        $("detailProjectCount").textContent = String(user.projectCount ?? 0);
+        content.hidden = false;
+    } catch (requestError) {
+        if (requestError.status === 401) {
+            window.IntelliSE.clearProfile();
+            location.replace(window.IntelliSERoutes.login);
+        } else if (requestError.status === 403) {
+            $("adminAccessDenied").hidden = false;
+        } else if (requestError.status === 404) {
+            showError("User not found.");
+        } else if (requestError.status >= 500 || !requestError.status) {
+            showError("Unable to load user details because of a server error. Please try again.");
+        } else {
+            showError(requestError.message || "Unable to load user details. Please try again.");
         }
+    } finally {
+        loading.hidden = true;
     }
-
-    function canManageUser() {
-        return session.role === "Admin" && !isSelf;
-    }
-
-    $("saveRoleButton").onclick = () => {
-        if (!canManageUser()) return;
-
-        users = read("users", []);
-        const target = users.find(u => u.email === selectedEmail);
-        if (!target) return;
-
-        target.role = $("detailRoleSelect").value;
-        localStorage.setItem("users", JSON.stringify(users));
-
-        user.role = target.role;
-        renderDetails();
-
-        showMessage("roleSuccess", "User role updated successfully.");
-    };
-
-    function canDeleteUser() {
-        if (!canManageUser()) return false;
-
-        users = read("users", []);
-        const target = users.find(u => u.email === selectedEmail);
-        if (!target) return false;
-
-        const adminCount = users.filter(u => u.role === "Admin").length;
-
-        if (target.role === "Admin" && adminCount <= 1) {
-            showMessage("deleteWarning",
-                "The last administrator cannot be deleted.");
-            return false;
-        }
-
-        return true;
-    }
-
-    $("deleteUserButton").onclick = () => {
-        if (!canDeleteUser()) return;
-
-        $("deleteConfirmationMessage").textContent =
-            `Permanently delete ${user.fullName} and all associated data?`;
-
-        $("deleteUserDialog").showModal();
-    };
-
-    $("cancelDeleteButton").onclick = () => {
-        $("deleteUserDialog").close();
-    };
-
-    $("confirmDeleteButton").onclick = () => {
-        if (!canDeleteUser()) return;
-
-        projects = read("intelliSEProjects", []);
-
-        const ownedProjects = projects.filter(
-            p => p.ownerEmail === user.email
-        );
-
-        const prefixes = [
-            "requirements",
-            "approvedRequirements",
-            "requirementVersions",
-            "srsDraft",
-            "approvedSrs",
-            "srsVersions",
-            "diagramDraft",
-            "approvedDiagram",
-            "diagramHistory",
-            "methodologyDraft",
-            "approvedMethodology",
-            "methodologyHistory",
-            "sdlcDraft",
-            "approvedSdlc",
-            "sdlcHistory"
-        ];
-
-        ownedProjects.forEach(project => {
-            prefixes.forEach(prefix => {
-                const key = `${prefix}_${project.id}`;
-
-                localStorage.removeItem(key);
-
-                if (["diagramDraft", "approvedDiagram",
-                     "diagramHistory"].includes(prefix)) {
-                    ["context", "useCase", "activity", "object"]
-                        .forEach(type =>
-                            localStorage.removeItem(`${key}_${type}`)
-                        );
-                }
-            });
-        });
-
-        projects = projects.filter(p => p.ownerEmail !== user.email);
-        users = users.filter(u => u.email !== user.email);
-
-        localStorage.setItem("intelliSEProjects", JSON.stringify(projects));
-        localStorage.setItem("users", JSON.stringify(users));
-        localStorage.removeItem("selectedAdminUser");
-
-        location.href = window.IntelliSERoutes.adminDashboard;
-    };
-
-    renderDetails();
 });

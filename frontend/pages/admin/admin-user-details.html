@@ -54,6 +54,8 @@
 
         <div id="adminErrorMessage" class="admin-error-message" role="alert" hidden></div>
 
+        <p id="adminDetailsLoading" role="status">Loading user details…</p>
+
         <section id="adminDetailsContent" hidden>
 
             <div class="admin-details-card">
@@ -91,72 +93,44 @@
 
             <div class="admin-details-card">
                 <h2>Manage Role</h2>
-
                 <div class="admin-form-group">
                     <label for="detailRoleSelect">User Role</label>
-
-                    <select id="detailRoleSelect">
+                    <select id="detailRoleSelect" disabled>
                         <option value="User">User</option>
                         <option value="Admin">Admin</option>
                     </select>
                 </div>
-
-                <button id="saveRoleButton" class="admin-primary-button">
-                    Save Role
-                </button>
-
-                <div id="roleWarning" class="admin-warning-message" hidden></div>
-                <div id="roleSuccess" class="admin-success-message" role="status" hidden></div>
+                <button id="saveRoleButton" class="admin-primary-button" disabled>Save Role</button>
+                <div class="admin-warning-message">Role changes are unavailable from this page.</div>
             </div>
 
             <div class="admin-danger-zone">
                 <h2>Delete Account</h2>
-
                 <p>
                     Permanently delete this account and all associated
                     projects, outputs, drafts, and version history.
                     This action cannot be undone.
                 </p>
-
-                <button id="deleteUserButton" class="admin-danger-button">
-                    Delete Account
-                </button>
-
-                <div id="deleteWarning" class="admin-warning-message" hidden></div>
+                <button id="deleteUserButton" class="admin-danger-button" disabled>Delete Account</button>
+                <div class="admin-warning-message">Account deletion is unavailable from this page.</div>
             </div>
 
         </section>
 
     </main>
 
-    <dialog id="deleteUserDialog" class="admin-dialog">
-        <h2>Confirm Account Deletion</h2>
-
-        <p id="deleteConfirmationMessage"></p>
-
-        <div class="admin-dialog-actions">
-            <button id="cancelDeleteButton" class="admin-secondary-button">
-                Cancel
-            </button>
-
-            <button id="confirmDeleteButton" class="admin-danger-button">
-                Delete Permanently
-            </button>
-        </div>
-    </dialog>
-
     <footer class="admin-footer">
         <p>&copy; 2026 IntelliSE. All rights reserved.</p>
     </footer>
 
-    <script src="/shared/utils/routes.js"></script>
+    <script src="/shared/utils/routes.js?v=admin-user-id-1"></script>
     <script src="/shared/services/api-client.js"></script>
     <script src="/shared/services/auth-service.js"></script>
     <script src="/shared/components/feedback.js"></script>
     <script src="/shared/guards/auth-guard.js"></script>
     <script src="/shared/guards/admin-guard.js"></script>
-    <script src="/shared/app.js"></script>
-    <script src="/pages/admin/admin-user-details.js"></script>
+    <script src="/shared/app.js?v=admin-user-id-1"></script>
+    <script src="/pages/admin/admin-user-details.js?v=admin-user-id-1"></script>
 
 </body>
 </html>

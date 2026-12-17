@@ -29,6 +29,8 @@ public class ProjectConfiguration : IEntityTypeConfiguration<Project>
 
         builder.Property(p => p.UpdatedAtUtc)
             .IsRequired(false);
+        builder.Property(p => p.WorkflowState).HasMaxLength(40).IsRequired().HasDefaultValue("RequirementsDraft");
+        builder.Property(p => p.AnalysisFindingsJson).HasColumnType("nvarchar(max)").IsRequired().HasDefaultValue("{}");
 
         builder.HasOne(p => p.User)
             .WithMany(u => u.Projects)
