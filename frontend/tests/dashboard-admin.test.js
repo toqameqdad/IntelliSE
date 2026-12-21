@@ -28,6 +28,32 @@ test("project navigation retains the requested ID and rejects invalid IDs", asyn
     await assert.rejects(routes.loadProject(5, { request: async () => { throw Object.assign(new Error("Forbidden"), { status: 404 }); } }), /Forbidden/);
 });
 
+test("workflow initialization recognizes Cloudflare clean URLs and loads the requested project", async () => {
+    const routes = loadRoutes();
+    for (const path of [
+        "/pages/requirements/requirements-analysis",
+        "/pages/requirements/requirements-analysis.html",
+        "/pages/srs/srs",
+        "/pages/diagrams/diagrams.html",
+        "/pages/methodology/methodology",
+        "/pages/sdlc/sdlc.html"
+    ]) assert.equal(routes.isWorkflowPage(path), true, path);
+    assert.equal(routes.isWorkflowPage("/pages/dashboard/dashboard"), false);
+
+    const url = new URL("https://intellise.pages.dev/pages/requirements/requirements-analysis?projectId=42");
+    assert.equal(url.searchParams.get("projectId"), "42");
+    const calls = [];
+    const project = await routes.loadProject(url.searchParams.get("projectId"), {
+        request: async endpoint => { calls.push(endpoint); return { id: 42, name: "Production project" }; }
+    });
+    assert.equal(project.id, 42);
+    assert.deepEqual(calls, ["/api/projects/42"]);
+
+    const app = fs.readFileSync(path.join(root, "frontend/shared/app.js"), "utf8");
+    assert.match(app, /isWorkflowPage\(window\.location\.pathname\)/);
+    assert.match(app, /if \(!isWorkflowPage\) return null/);
+});
+
 test("admin user detail URLs retain the database ID and validate it", () => {
     const routes = loadRoutes();
     assert.equal(routes.adminUserDetailsUrl(11), "/pages/admin/admin-user-details.html?userId=11");

@@ -9,6 +9,11 @@ const routes = {
     diagrams: "/pages/diagrams/diagrams.html",
     methodology: "/pages/methodology/methodology.html",
     sdlc: "/pages/sdlc/sdlc.html",
+    isWorkflowPage(pathname) {
+        const page = String(pathname ?? "").split("/").filter(Boolean).pop() || "";
+        const pageName = page.toLowerCase().replace(/\.html$/i, "");
+        return ["requirements-analysis", "srs", "diagrams", "methodology", "sdlc"].includes(pageName);
+    },
     workspace: "/pages/workspace/workspace.html",
     account: "/pages/account/account-settings.html",
     adminDashboard: "/pages/admin/admin-dashboard.html",

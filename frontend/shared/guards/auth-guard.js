@@ -1,6 +1,6 @@
 (() => {
     const routes = window.IntelliSERoutes;
-    const page = location.pathname.split("/").pop().toLowerCase();
+    const page = location.pathname.split("/").filter(Boolean).pop()?.toLowerCase().replace(/\.html$/, "") || "";
     const publicPages = ["", "index.html", "login.html", "signup.html"];
     const isProtectedPage = !publicPages.includes(page);
 
