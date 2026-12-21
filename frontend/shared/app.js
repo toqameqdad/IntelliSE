@@ -481,7 +481,7 @@ function redirectLockedProject(projectId) {
 }
 
 function protectCompletedProjectPages() {
-    if (!workflowPages.includes(currentPage) || !currentUserEmail) {
+    if (!isWorkflowPage || !currentUserEmail) {
         return false;
     }
 
@@ -493,7 +493,7 @@ function protectCompletedProjectPages() {
 }
 
 let workflowPageRedirecting = false;
-if (workflowPages.includes(currentPage)) {
+if (isWorkflowPage) {
     projectContextReady.then(project => {
         if (!project) {
             workflowPageRedirecting = true;
@@ -521,7 +521,7 @@ if (workflowPages.includes(currentPage)) {
 }
 
 function preventLockedWorkflowInteraction(event) {
-    if (!workflowPages.includes(currentPage)) {
+    if (!isWorkflowPage) {
         return;
     }
 
@@ -558,7 +558,7 @@ function preventLockedWorkflowInteraction(event) {
 });
 
 window.addEventListener("pageshow", function() {
-    if (workflowPages.includes(currentPage)) {
+    if (isWorkflowPage) {
         workflowPageRedirecting =
             protectCompletedProjectPages();
     }
@@ -569,7 +569,7 @@ window.addEventListener("pageshow", function() {
 });
 
 window.addEventListener("storage", function() {
-    if (workflowPages.includes(currentPage)) {
+    if (isWorkflowPage) {
         workflowPageRedirecting =
             protectCompletedProjectPages();
     }
