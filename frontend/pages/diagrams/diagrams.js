@@ -1,8 +1,11 @@
-window.IntelliSEProjectContextReady.then(project => {
+window.IntelliSEProjectContextReady.then(async project => {
     if (!project) return;
-    (function () {
+    (async function () {
     const $ = id => document.getElementById(id);
     const ns = "http://www.w3.org/2000/svg";
+    const api = window.IntelliSEApi;
+    const layout = window.IntelliSEDiagramLayout;
+    const diagramExport = window.IntelliSEDiagramExport;
 
     /* 1. Diagram Types */
 
@@ -105,6 +108,8 @@ window.IntelliSEProjectContextReady.then(project => {
             srsContent &&
             approval &&
             saved &&
+            !isLegacySampleDiagram(saved.data, index) &&
+            !isLegacySampleDiagram(approval.data, index) &&
             approval.srsContent === srsContent &&
             saved.srsContent === srsContent &&
             JSON.stringify(approval.data) ===
@@ -219,141 +224,96 @@ window.IntelliSEProjectContextReady.then(project => {
             });
     }
 
-    /* 7. Mock Diagram Generation */
+    /* 7. AI Diagram Generation */
+
+    async function syncApprovedSrs() {
+        const source = await api.request(`/api/projects/${encodeURIComponent(projectId)}/srs`);
+        if (!source?.isApproved || !source.latestApprovedVersion || !source.draft?.content || !Array.isArray(source.requirements) || !source.requirements.length) {
+            throw new Error("Approve the current SRS and its requirements before generating diagrams.");
+        }
+        const requirementsSnapshot = JSON.stringify(source.requirements);
+        localStorage.setItem(requirementsKey, requirementsSnapshot);
+        localStorage.setItem(currentRequirementsKey, requirementsSnapshot);
+        localStorage.setItem(approvedKey, JSON.stringify({ content: source.draft.content, requirements: requirementsSnapshot, version: source.latestApprovedVersion, requirementsVersion: source.requirementsVersionNumber }));
+        localStorage.setItem(draftKey, JSON.stringify({ content: source.draft.content, requirements: requirementsSnapshot }));
+        srsContent = source.draft.content;
+        return source;
+    }
+
+    function distributeNodes(nodes, centerX = 400, centerY = 240, radiusX = 290, radiusY = 175) {
+        return nodes.map((node, index) => {
+            const angle = -Math.PI / 2 + (2 * Math.PI * index / Math.max(1, nodes.length));
+            return { ...node, x: Math.round(centerX + Math.cos(angle) * radiusX), y: Math.round(centerY + Math.sin(angle) * radiusY) };
+        });
+    }
+
+    function groupContextEdges(edges) {
+        const grouped = new Map();
+        for (const edge of edges || []) {
+            const key = `${edge.source}\u0000${edge.target}`;
+            const group = grouped.get(key) || { id: edge.id, source: edge.source, target: edge.target, labels: [] };
+            if (edge.label && !group.labels.includes(edge.label)) group.labels.push(edge.label);
+            grouped.set(key, group);
+        }
+        return [...grouped.values()].map(edge => ({ id: edge.id, source: edge.source, target: edge.target, label: edge.labels.join("; ") }));
+    }
+
+    function normalizeDiagramForDisplay(data, index = currentDiagramIndex) {
+        const normalized = JSON.parse(JSON.stringify(data));
+        if (diagramTypes[index]?.type === "context") normalized.edges = groupContextEdges(normalized.edges);
+        return diagramTypes[index]?.type === "context" ? layout.layoutContext(normalized) : normalized;
+    }
+
+    function toCanvasDiagram(type, result, projectName) {
+        if (type === "context") {
+            const entities = result.externalEntities || [];
+            const positioned = entities.map(entity => ({ id: entity.id, label: entity.name, type: "entity" }));
+            return layout.layoutContext({
+                nodes: [{ id: "system", label: result.system?.name || projectName, type: "system", x: 400, y: 240 }, ...positioned],
+                edges: groupContextEdges((result.dataFlows || []).map((flow, index) => ({ id: flow.id || `flow-${index + 1}`, source: flow.source, target: flow.target, label: flow.label })))
+            });
+        }
+        if (type === "useCase") {
+            const actors = result.actors || [];
+            const cases = result.useCases || [];
+            const nodes = actors.map((actor, index) => ({ id: actor.id, label: actor.name, type: "actor", x: index % 2 ? 700 : 100, y: Math.round(130 + Math.floor(index / 2) * 200) }));
+            nodes.push(...cases.map((item, index) => ({ id: item.id, label: item.name, type: "useCase", x: 400, y: Math.round(55 + index * Math.min(380 / Math.max(1, cases.length - 1), 80)) })));
+            const edges = cases.flatMap(item => (item.actorIds || []).map((actorId, index) => ({ id: `association-${item.id}-${actorId}-${index}`, source: actorId, target: item.id, label: "" })));
+            edges.push(...(result.relationships || []).map((relationship, index) => ({ id: `relationship-${index + 1}`, source: relationship.source, target: relationship.target, label: relationship.relationshipType })));
+            return { nodes, edges };
+        }
+        if (type === "activity") {
+            const sourceNodes = result.nodes || [];
+            const nodes = sourceNodes.map((item, index) => ({
+                id: item.id,
+                label: item.partition ? `${item.name} (${item.partition})` : item.name,
+                type: ({ initial: "start", action: "activity", decision: "decision", merge: "activity", fork: "activity", join: "activity", activity_final: "end" })[item.nodeType] || "activity",
+                x: item.nodeType === "decision" ? 400 : 400 + ((index % 3) - 1) * 150,
+                y: Math.round(30 + index * (420 / Math.max(1, sourceNodes.length - 1)))
+            }));
+            return { nodes, edges: (result.flows || []).map((flow, index) => ({ id: `flow-${index + 1}`, source: flow.source, target: flow.target, label: flow.condition || "" })) };
+        }
+        const objects = result.objects || [];
+        const nodes = distributeNodes(objects.map(item => ({ id: item.id, label: `${item.name} : ${item.className}`, type: "object" })));
+        return { nodes, edges: (result.links || []).map((link, index) => ({ id: `link-${index + 1}`, source: link.source, target: link.target, label: link.label })) };
+    }
 
     async function requestDiagram() {
-        await new Promise(resolve =>
-            setTimeout(resolve, 1000)
-        );
-
         const type = diagramTypes[currentDiagramIndex].type;
+        const generated = await api.request(`/api/projects/${encodeURIComponent(projectId)}/diagrams/${encodeURIComponent(type)}/generate`, { method: "POST", body: "{}" });
+        return { ...toCanvasDiagram(type, generated.result, selectedProject.projectName || selectedProject.name || "Project"), srsVersionNumber: generated.srsVersionNumber };
+    }
 
-        const node = (id, label, type, x, y) => ({
-            id, label, type, x, y
-        });
-
-        const edge = (id, source, target, label = "") => ({
-            id, source, target, label
-        });
-
-        if (type === "context") {
-            return {
-                nodes: [
-                    node("system", selectedProject.projectName,
-                        "system", 400, 220),
-
-                    node("customer", "Customer",
-                        "entity", 100, 100),
-
-                    node("admin", "Administrator",
-                        "entity", 700, 100),
-
-                    node("payment", "Payment Gateway",
-                        "entity", 400, 410)
-                ],
-
-                edges: [
-                    edge("e1", "customer", "system",
-                        "Order Details"),
-
-                    edge("e2", "admin", "system",
-                        "Management Data"),
-
-                    edge("e3", "system", "payment",
-                        "Payment Request")
-                ]
-            };
-        }
-
-        if (type === "useCase") {
-            return {
-                nodes: [
-                    node("customer", "Customer",
-                        "actor", 100, 220),
-
-                    node("admin", "Administrator",
-                        "actor", 700, 220),
-
-                    node("browse", "Browse Products",
-                        "useCase", 400, 70),
-
-                    node("order", "Place Order",
-                        "useCase", 400, 180),
-
-                    node("pay", "Make Payment",
-                        "useCase", 400, 290),
-
-                    node("manage", "Manage Products",
-                        "useCase", 400, 400)
-                ],
-
-                edges: [
-                    edge("e1", "customer", "browse"),
-                    edge("e2", "customer", "order"),
-                    edge("e3", "customer", "pay"),
-                    edge("e4", "admin", "manage")
-                ]
-            };
-        }
-
-        if (type === "activity") {
-            return {
-                nodes: [
-                    node("start", "Start",
-                        "start", 400, 30),
-
-                    node("browse", "Browse Products",
-                        "activity", 400, 110),
-
-                    node("cart", "Add to Cart",
-                        "activity", 400, 200),
-
-                    node("decision", "Payment Valid?",
-                        "decision", 400, 290),
-
-                    node("success", "Confirm Order",
-                        "activity", 400, 390),
-
-                    node("failed", "Retry Payment",
-                        "activity", 680, 290),
-
-                    node("end", "End",
-                        "end", 400, 455)
-                ],
-
-                edges: [
-                    edge("e1", "start", "browse"),
-                    edge("e2", "browse", "cart"),
-                    edge("e3", "cart", "decision"),
-                    edge("e4", "decision", "success", "Yes"),
-                    edge("e5", "decision", "failed", "No"),
-                    edge("e6", "success", "end"),
-                    edge("e7", "failed", "decision")
-                ]
-            };
-        }
-
-        return {
-            nodes: [
-                node("customer", "customer1 : Customer",
-                    "object", 130, 100),
-
-                node("order", "order1 : Order",
-                    "object", 400, 100),
-
-                node("product", "product1 : Product",
-                    "object", 670, 100),
-
-                node("payment", "payment1 : Payment",
-                    "object", 400, 340)
-            ],
-
-            edges: [
-                edge("e1", "customer", "order", "places"),
-                edge("e2", "order", "product", "contains"),
-                edge("e3", "order", "payment", "paid by")
-            ]
-        };
+    function isLegacySampleDiagram(data, index = currentDiagramIndex) {
+        if (!data || !Array.isArray(data.nodes) || !Array.isArray(data.edges)) return false;
+        const labels = data.nodes.map(node => String(node.label || "").toLowerCase());
+        const flows = data.edges.map(edge => String(edge.label || "").toLowerCase());
+        const hasLabels = (...values) => values.every(value => labels.includes(value.toLowerCase()));
+        if (diagramTypes[index]?.type === "context") return hasLabels("Customer", "Payment Gateway") && flows.includes("order details") && flows.includes("payment request");
+        if (diagramTypes[index]?.type === "useCase") return hasLabels("Customer", "Browse Products", "Place Order", "Make Payment");
+        if (diagramTypes[index]?.type === "activity") return hasLabels("Browse Products", "Add to Cart", "Payment Valid?", "Retry Payment");
+        if (diagramTypes[index]?.type === "object") return labels.some(label => label.includes("customer1 : customer")) && labels.some(label => label.includes("order1 : order")) && labels.some(label => label.includes("payment1 : payment"));
+        return false;
     }
 
     /* 8. Generate Diagram */
@@ -382,9 +342,11 @@ window.IntelliSEProjectContextReady.then(project => {
         try {
             const sourceSrs = srsContent;
             const generated = await requestDiagram();
+            const latestSrs = await syncApprovedSrs();
 
             if (!checkSrsApproval() ||
-                sourceSrs !== srsContent) {
+                sourceSrs !== srsContent ||
+                latestSrs.latestApprovedVersion !== generated.srsVersionNumber) {
 
                 throw new Error(
                     "The SRS has changed. Please regenerate."
@@ -430,6 +392,10 @@ window.IntelliSEProjectContextReady.then(project => {
     }
 
     function getNodeSize(node) {
+        if (node.type === "system" || node.type === "entity") {
+            const size = layout.nodeDimensions(node);
+            return { w: size.width, h: size.height };
+        }
         switch (node.type) {
             case "system":
                 return { w: 210, h: 84 };
@@ -501,11 +467,15 @@ window.IntelliSEProjectContextReady.then(project => {
     ) {
         canvas.replaceChildren();
 
+        const type = diagramTypes[currentDiagramIndex].type;
+        const displayData = type === "context" ? layout.positionContextLabels(data) : data;
+        const bounds = type === "context" ? layout.getBounds(displayData) : { x: 0, y: 0, width: 800, height: 480 };
         const svg = svgElement("svg", {
-            viewBox: "0 0 800 480",
-            width: "100%",
-            height: "480"
+            viewBox: `${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`,
+            width: "100%"
         });
+        if (type !== "context") svg.setAttribute("height", "480");
+        else svg.style.height = "auto";
 
         svg.style.touchAction = "none";
 
@@ -532,8 +502,6 @@ window.IntelliSEProjectContextReady.then(project => {
         defs.appendChild(marker);
         svg.appendChild(defs);
 
-        const type = diagramTypes[currentDiagramIndex].type;
-
         /* Use Case System Boundary */
 
         if (type === "useCase") {
@@ -551,19 +519,20 @@ window.IntelliSEProjectContextReady.then(project => {
 
         /* Relationships */
 
-        data.edges.forEach(edge => {
-            const source = data.nodes.find(
+        displayData.edges.forEach(edge => {
+            const source = displayData.nodes.find(
                 node => node.id === edge.source
             );
 
-            const target = data.nodes.find(
+            const target = displayData.nodes.find(
                 node => node.id === edge.target
             );
 
             if (!source || !target) return;
 
-            const start = boundary(source, target);
-            const end = boundary(target, source);
+            const route = type === "context" ? layout.contextRoute(edge, source, target, displayData.edges, displayData) : null;
+            const start = route?.points[0] || boundary(source, target);
+            const end = route?.points.at(-1) || boundary(target, source);
 
             const selected =
                 !readOnly &&
@@ -576,45 +545,59 @@ window.IntelliSEProjectContextReady.then(project => {
                 ? "default"
                 : "pointer";
 
-            const attributes = {
-                x1: start.x,
-                y1: start.y,
-                x2: end.x,
-                y2: end.y
+            const pathData = route ? `M ${route.points.map(point => `${point.x} ${point.y}`).join(" L ")}` : null;
+            const line = route
+                ? svgElement("path", { d: pathData, fill: "none" })
+                : svgElement("line", { x1: start.x, y1: start.y, x2: end.x, y2: end.y });
+            line.setAttribute("stroke", selected ? "#58338c" : "#9068bd");
+            line.setAttribute("stroke-width", selected ? 3.5 : route ? 2.5 : 2);
+            line.setAttribute("stroke-linejoin", "round");
+            if (type === "context" || type === "activity") line.setAttribute("marker-end", `url(#${markerId})`);
+
+            const hit = route
+                ? svgElement("path", { d: pathData, fill: "none", stroke: "transparent", "stroke-width": 18 })
+                : svgElement("line", { x1: start.x, y1: start.y, x2: end.x, y2: end.y, stroke: "transparent", "stroke-width": 18 });
+            const labelPoint = route?.labelPoint || {
+                x: (start.x + end.x) / 2 - ((end.y - start.y) / (Math.hypot(end.x - start.x, end.y - start.y) || 1)) * 90,
+                y: (start.y + end.y) / 2 + ((end.x - start.x) / (Math.hypot(end.x - start.x, end.y - start.y) || 1)) * 90 - 10
             };
-
-            const line = svgElement("line", {
-                ...attributes,
-                stroke: selected ? "#58338c" : "#9068bd",
-                "stroke-width": selected ? 4 : 2
-            });
-
-            if (type === "context" || type === "activity") {
-                line.setAttribute(
-                    "marker-end", `url(#${markerId})`
-                );
-            }
-
-            const hit = svgElement("line", {
-                ...attributes,
-                stroke: "transparent",
-                "stroke-width": 18
-            });
-
             const label = svgElement("text", {
-                x: (start.x + end.x) / 2,
-                y: (start.y + end.y) / 2 - 10,
+                x: labelPoint.x,
+                y: labelPoint.y,
                 "text-anchor": "middle",
-                "font-size": 13,
-                fill: "#58338c",
+                "font-size": type === "context" ? 13 : 13,
+                "font-weight": type === "context" ? 550 : 400,
+                fill: "#46266d",
                 stroke: "#ffffff",
-                "stroke-width": 4,
+                "stroke-width": route ? 8 : 4,
+                "stroke-linejoin": "round",
                 "paint-order": "stroke"
             });
 
-            label.textContent = edge.label || "";
+            const labelLines = layout.wrapLabel(String(edge.label || ""), type === "context" ? 28 : 26);
+            labelLines.forEach((lineText, lineIndex) => {
+                const tspan = svgElement("tspan", { x: label.getAttribute("x"), dy: lineIndex === 0 ? 0 : 17 });
+                tspan.textContent = lineText;
+                label.appendChild(tspan);
+            });
 
-            group.append(line, hit, label);
+            if (route && String(edge.label || "").trim()) {
+                const maxLength = Math.max(...labelLines.map(lineText => lineText.length), 1);
+                const boxWidth = Math.min(260, Math.max(138, maxLength * 7.5 + 22));
+                const boxHeight = Math.max(28, labelLines.length * 17 + 12);
+                group.append(line, hit, svgElement("rect", {
+                    x: labelPoint.x - boxWidth / 2,
+                    y: labelPoint.y - 13,
+                    width: boxWidth,
+                    height: boxHeight,
+                    rx: 9,
+                    fill: "#ffffff",
+                    stroke: "#e2d5f0",
+                    "stroke-width": 1.25
+                }), label);
+            } else {
+                group.append(line, hit, label);
+            }
 
             if (!readOnly) {
                 group.addEventListener("click", event => {
@@ -637,7 +620,7 @@ window.IntelliSEProjectContextReady.then(project => {
 
         /* Diagram Elements */
 
-        data.nodes.forEach(node => {
+        displayData.nodes.forEach(node => {
             const group = svgElement("g");
 
             const { w, h } = getNodeSize(node);
@@ -752,14 +735,17 @@ window.IntelliSEProjectContextReady.then(project => {
             if (!["start", "end"].includes(node.type)) {
                 group.appendChild(shape);
 
+                const wrapped = layout.wrapLabel(node.label, ["system", "entity"].includes(node.type) ? 22 : 23);
+                const lineHeight = ["system", "entity"].includes(node.type) ? 18 : 16;
+                const startY = node.type === "actor"
+                    ? node.y + 55 - ((wrapped.length - 1) * lineHeight) / 2
+                    : node.y + 5 - ((wrapped.length - 1) * lineHeight) / 2;
                 const text = svgElement("text", {
                     x: node.x,
-                    y: node.type === "actor"
-                        ? node.y + 55
-                        : node.y + 5,
+                    y: startY,
                     "text-anchor": "middle",
-                    "font-size": 13,
-                    "font-weight": 500,
+                    "font-size": ["system", "entity"].includes(node.type) ? 14 : 13,
+                    "font-weight": node.type === "system" ? 650 : 500,
                     fill: node.type === "system"
                         ? "#ffffff"
                         : "#352747",
@@ -772,15 +758,14 @@ window.IntelliSEProjectContextReady.then(project => {
                     );
                 }
 
-                text.textContent = node.label;
-
-                if (node.label.length > 23) {
-                    text.setAttribute("textLength", w - 15);
-
-                    text.setAttribute(
-                        "lengthAdjust", "spacingAndGlyphs"
-                    );
-                }
+                wrapped.forEach((lineText, lineIndex) => {
+                    const tspan = svgElement("tspan", {
+                        x: node.x,
+                        dy: lineIndex === 0 ? 0 : lineHeight
+                    });
+                    tspan.textContent = lineText;
+                    text.appendChild(tspan);
+                });
 
                 group.appendChild(text);
             }
@@ -838,6 +823,11 @@ window.IntelliSEProjectContextReady.then(project => {
 
         const offsetX = start.x - node.x;
         const offsetY = start.y - node.y;
+        const viewBox = svg.viewBox.baseVal;
+        const minX = viewBox.x;
+        const minY = viewBox.y;
+        const maxX = viewBox.x + viewBox.width;
+        const maxY = viewBox.y + viewBox.height;
 
         const { w, h } = getNodeSize(node);
         const pointerId = event.pointerId;
@@ -853,13 +843,13 @@ window.IntelliSEProjectContextReady.then(project => {
             ).matrixTransform(inverse);
 
             node.x = Math.max(
-                w / 2,
-                Math.min(800 - w / 2, point.x - offsetX)
+                minX + w / 2,
+                Math.min(maxX - w / 2, point.x - offsetX)
             );
 
             node.y = Math.max(
-                h / 2,
-                Math.min(480 - h / 2, point.y - offsetY)
+                minY + h / 2,
+                Math.min(maxY - h / 2, point.y - offsetY)
             );
 
             renderDiagram(diagramData);
@@ -1231,6 +1221,9 @@ window.IntelliSEProjectContextReady.then(project => {
             !diagramData ||
             (!isApproved() && !diagramData.nodes.length);
 
+        $("exportDiagramPngButton").disabled = !diagramData;
+        $("exportDiagramPdfButton").disabled = !diagramData;
+
         $("approveDiagramButton").textContent =
             isApproved() ? "Continue" : "Approve & Continue";
 
@@ -1245,9 +1238,43 @@ window.IntelliSEProjectContextReady.then(project => {
 }
 }
     function refreshEditor() {
+        if (diagramTypes[currentDiagramIndex].type === "context") {
+            diagramData = layout.layoutContext(diagramData);
+        }
         renderDiagram(diagramData);
         updateEditorButtons();
         saveDiagram();
+    }
+
+    function exportFilename(extension) {
+        const projectName = String(selectedProject.projectName || selectedProject.name || "Project")
+            .replace(/[<>:"/\\|?*\x00-\x1f]/g, "-")
+            .replace(/\s+/g, " ")
+            .trim();
+        const title = diagramTypes[currentDiagramIndex].title.replace(/\s+/g, "-");
+        return `${projectName}-${title}.${extension}`;
+    }
+
+    async function exportDiagram(format) {
+        if (!diagramData) return;
+        const button = $(format === "png" ? "exportDiagramPngButton" : "exportDiagramPdfButton");
+        const originalText = button.textContent;
+        button.disabled = true;
+        button.textContent = format === "png" ? "Preparing PNG…" : "Preparing PDF…";
+        try {
+            const svg = $("diagramCanvas").querySelector("svg");
+            const blob = format === "png"
+                ? await diagramExport.createPngBlob(svg)
+                : await diagramExport.createPdfBlob(svg);
+            diagramExport.download(blob, exportFilename(format));
+            window.IntelliSEFeedback.showToast(`The diagram ${format.toUpperCase()} was downloaded.`, "success");
+        } catch (error) {
+            console.error(error);
+            window.IntelliSEFeedback.showToast(`Unable to export the diagram as ${format.toUpperCase()}.`, "error");
+        } finally {
+            button.textContent = originalText;
+            button.disabled = !diagramData;
+        }
     }
 
     function showDiagramEditor() {
@@ -1331,13 +1358,15 @@ window.IntelliSEProjectContextReady.then(project => {
         if (
             !saved ||
             saved.srsContent !== srsContent ||
+            isLegacySampleDiagram(saved.data, currentDiagramIndex) ||
             !Array.isArray(saved.data?.nodes) ||
             !Array.isArray(saved.data?.edges)
         ) {
             return false;
         }
 
-        diagramData = saved.data;
+        diagramData = normalizeDiagramForDisplay(saved.data, currentDiagramIndex);
+        if (!isApproved()) saveDiagram();
 
         resetSelection();
         showDiagramEditor();
@@ -1540,16 +1569,16 @@ window.IntelliSEProjectContextReady.then(project => {
         selectedVersion = version;
 
         $("diagramVersionPreviewTitle").textContent =
-            `${diagramTypes[currentDiagramIndex].title} - Version ${version.version}`;
+            `${diagramTypes[currentDiagramIndex].title} - Version ${version.version}${isLegacySampleDiagram(version.data) ? " · Legacy sample" : ""}`;
 
         renderDiagram(
-            version.data,
+            normalizeDiagramForDisplay(version.data),
             $("diagramVersionPreviewContent"),
             true
         );
 
         $("restoreDiagramVersionButton").disabled =
-            version.srsContent !== srsContent;
+            version.srsContent !== srsContent || isLegacySampleDiagram(version.data);
 
         $("diagramVersionHistoryDialog").close();
 
@@ -1590,9 +1619,7 @@ window.IntelliSEProjectContextReady.then(project => {
         );
 
         try {
-            diagramData = JSON.parse(
-                JSON.stringify(selectedVersion.data)
-            );
+            diagramData = normalizeDiagramForDisplay(selectedVersion.data);
 
             if (!saveDiagram()) {
                 diagramData = previousData;
@@ -1770,6 +1797,12 @@ window.IntelliSEProjectContextReady.then(project => {
         $("approveDiagramButton")
             .addEventListener("click", approveDiagram);
 
+        $("exportDiagramPngButton")
+            .addEventListener("click", () => exportDiagram("png"));
+
+        $("exportDiagramPdfButton")
+            .addEventListener("click", () => exportDiagram("pdf"));
+
         $("diagramVersionHistoryButton")
             .addEventListener("click", openVersionHistory);
 
@@ -1814,6 +1847,16 @@ window.IntelliSEProjectContextReady.then(project => {
 
     /* 24. Initialize Page */
     /* 24. Initialize Page */
+
+    try {
+        await syncApprovedSrs();
+    } catch (error) {
+        $("diagramGenerationSection").hidden = true;
+        $("diagramLoading").hidden = true;
+        $("diagramErrorMessage").textContent = error.message || "Unable to load the approved SRS for diagram generation.";
+        $("diagramError").hidden = false;
+        return;
+    }
 
     if (loadProjectInformation()) {
         initializeEvents();
