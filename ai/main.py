@@ -70,8 +70,10 @@ async def protect_internal_ai_endpoints(request, call_next):
         service_key = os.getenv("INTELLISE_INTERNAL_API_KEY", "")
         supplied_key = request.headers.get("X-IntelliSE-Service-Key", "")
         if not service_key:
+            logger.error("Internal AI authentication is not configured. Path=%s", request.url.path)
             return JSONResponse(status_code=503, content={"code": "AI_SERVICE_NOT_CONFIGURED", "message": "AI service is not configured."})
         if not hmac.compare_digest(service_key, supplied_key):
+            logger.warning("Internal AI authentication rejected a request. Path=%s", request.url.path)
             return JSONResponse(status_code=401, content={"code": "UNAUTHORIZED", "message": "Unauthorized."})
     return await call_next(request)
 

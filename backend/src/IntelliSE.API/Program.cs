@@ -6,6 +6,7 @@ using IntelliSE.Infrastructure.Repositories;
 using IntelliSE.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
@@ -17,6 +18,19 @@ using IntelliSE.API.Configuration;
 
 
 var builder = WebApplication.CreateBuilder(args);
+if (builder.Environment.IsDevelopment())
+{
+    var localKeyStore = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "IntelliSE",
+        "DataProtection-Keys");
+    Directory.CreateDirectory(localKeyStore);
+    var dataProtection = builder.Services.AddDataProtection()
+        .PersistKeysToFileSystem(new DirectoryInfo(localKeyStore));
+    if (OperatingSystem.IsWindows())
+        dataProtection.ProtectKeysWithDpapi();
+}
+
 var jwtSecretKey = builder.Configuration["Jwt:SecretKey"] ?? throw new InvalidOperationException("JWT SecretKey is missing.");
 
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? throw new InvalidOperationException("JWT Issuer is missing.");
@@ -57,7 +71,7 @@ builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProjectRepository, ProjectRepository>();
 builder.Services.AddScoped<IProjectService, ProjectService>();
-builder.Services.AddHttpClient("IntelliSE.AI", client => client.Timeout = TimeSpan.FromSeconds(120));
+builder.Services.AddHttpClient("IntelliSE.AI", client => client.Timeout = TimeSpan.FromSeconds(270));
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 

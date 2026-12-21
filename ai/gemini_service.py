@@ -2,6 +2,8 @@ import os
 import json
 import math
 import logging
+import random
+import time
 
 from dotenv import load_dotenv
 from google import genai
@@ -34,16 +36,127 @@ from schemas import (
 
 load_dotenv()
 
+MODEL_NAME = "gemini-3.5-flash-lite"
+FALLBACK_MODEL_NAME = "gemini-3.1-flash-lite"
+GEMINI_REQUEST_TIMEOUT_MS = 20_000
+GEMINI_MAX_ATTEMPTS = 3
+GEMINI_RETRY_BASE_SECONDS = 0.5
+GEMINI_RETRY_MAX_SECONDS = 8.0
+GEMINI_RETRY_JITTER_SECONDS = 0.5
+
 api_key = os.getenv("GEMINI_API_KEY")
 
 if not api_key:
     raise ValueError("GEMINI_API_KEY is missing")
 
-client = genai.Client(api_key=api_key)
-
-MODEL_NAME = "gemini-3.5-flash-lite"
+client = genai.Client(
+    api_key=api_key,
+    http_options=types.HttpOptions(timeout=GEMINI_REQUEST_TIMEOUT_MS),
+)
 
 logger = logging.getLogger(__name__)
+
+
+def _provider_status_code(exc: Exception) -> int | None:
+    for name in ("code", "status_code"):
+        value = getattr(exc, name, None)
+        try:
+            if value is not None:
+                return int(value)
+        except (TypeError, ValueError):
+            pass
+
+    response = getattr(exc, "response", None)
+    value = getattr(response, "status_code", None)
+    try:
+        return int(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _is_provider_timeout(exc: Exception) -> bool:
+    return isinstance(exc, TimeoutError) or exc.__class__.__name__ in {
+        "TimeoutException",
+        "ConnectTimeout",
+        "ReadTimeout",
+        "WriteTimeout",
+        "PoolTimeout",
+    }
+
+
+def _is_transient_provider_failure(exc: Exception) -> bool:
+    if _is_provider_timeout(exc):
+        return True
+    if exc.__class__.__name__ in {"ConnectError", "NetworkError", "RemoteProtocolError"}:
+        return True
+    return _provider_status_code(exc) in {429, 500, 502, 503, 504}
+
+
+def _retry_after_seconds(exc: Exception) -> float | None:
+    response = getattr(exc, "response", None)
+    headers = getattr(response, "headers", None)
+    value = headers.get("Retry-After") if headers else None
+    if value is None:
+        return None
+    try:
+        return max(0.0, float(value))
+    except (TypeError, ValueError):
+        return None
+
+
+def _retry_delay_seconds(exc: Exception, attempt: int) -> float:
+    exponential = GEMINI_RETRY_BASE_SECONDS * (2 ** (attempt - 1))
+    retry_after = _retry_after_seconds(exc)
+    requested = max(exponential, retry_after or 0.0)
+    jitter = random.uniform(0.0, GEMINI_RETRY_JITTER_SECONDS)
+    return min(GEMINI_RETRY_MAX_SECONDS, requested + jitter)
+
+
+def _generate_content_for_model(model: str, contents, config):
+    for attempt in range(1, GEMINI_MAX_ATTEMPTS + 1):
+        try:
+            return client.models.generate_content(
+                model=model,
+                contents=contents,
+                config=config,
+            )
+        except Exception as exc:
+            retryable = _is_transient_provider_failure(exc)
+            status_code = _provider_status_code(exc)
+            logger.warning(
+                "Gemini provider attempt failed. Model=%s StatusCode=%s "
+                "ErrorType=%s Attempt=%s MaxAttempts=%s Retryable=%s",
+                model,
+                status_code,
+                type(exc).__name__,
+                attempt,
+                GEMINI_MAX_ATTEMPTS,
+                retryable,
+            )
+            if not retryable or attempt == GEMINI_MAX_ATTEMPTS:
+                raise
+            time.sleep(_retry_delay_seconds(exc, attempt))
+
+
+def _generate_content_with_retry(*, model: str, contents, config):
+    try:
+        return _generate_content_for_model(model, contents, config)
+    except Exception as exc:
+        status_code = _provider_status_code(exc)
+        fallback_eligible = (
+            _is_transient_provider_failure(exc) or status_code == 404
+        )
+        if not fallback_eligible or not FALLBACK_MODEL_NAME or model == FALLBACK_MODEL_NAME:
+            raise
+
+        logger.warning(
+            "Primary Gemini model exhausted transient attempts. "
+            "PrimaryModel=%s FallbackModel=%s StatusCode=%s",
+            model,
+            FALLBACK_MODEL_NAME,
+            status_code,
+        )
+        return _generate_content_for_model(FALLBACK_MODEL_NAME, contents, config)
 
 def generate_requirements(
     data: RequirementsGenerationInput,
@@ -113,7 +226,7 @@ def generate_requirements(
       and non-functional requirements.
         """
 
-    response = client.models.generate_content(
+    response = _generate_content_with_retry(
         model=MODEL_NAME,
         contents=prompt,
         config=types.GenerateContentConfig(
@@ -186,7 +299,7 @@ def analyze_project(project: ProjectInput) -> ClarificationResult:
     missingInformation, ambiguousInformation, and conflictingInformation.
     """
 
-    response = client.models.generate_content(
+    response = _generate_content_with_retry(
         model=MODEL_NAME,
         contents=prompt,
         config=types.GenerateContentConfig(
@@ -257,7 +370,7 @@ def reanalyze_project(
     missingInformation, ambiguousInformation, and conflictingInformation.
     """
 
-    response = client.models.generate_content(
+    response = _generate_content_with_retry(
         model=MODEL_NAME,
         contents=prompt,
         config=types.GenerateContentConfig(
@@ -330,7 +443,7 @@ def analyze_requirement_coverage(data: RequirementCoverageInput) -> AnalysisFind
     previouslyUnresolved. Do not add findings that are absent from the baseline.
     """
 
-    response = client.models.generate_content(
+    response = _generate_content_with_retry(
         model=MODEL_NAME,
         contents=prompt,
         config=types.GenerateContentConfig(
@@ -647,7 +760,7 @@ def generate_srs(data: SRSInput) -> SRSResult:
     Return only valid JSON matching the provided schema.
     """
 
-    response = client.models.generate_content(
+    response = _generate_content_with_retry(
         model=MODEL_NAME,
         contents=prompt,
         config=types.GenerateContentConfig(
@@ -716,7 +829,7 @@ def recommend_methodology(
     - Return only valid JSON matching the provided schema.
     """
 
-    response = client.models.generate_content(
+    response = _generate_content_with_retry(
         model=MODEL_NAME,
         contents=prompt,
         config=types.GenerateContentConfig(
@@ -796,7 +909,7 @@ def analyze_methodology_compatibility(
     - Return only valid JSON matching the provided schema.
     """
 
-    response = client.models.generate_content(
+    response = _generate_content_with_retry(
         model=MODEL_NAME,
         contents=prompt,
         config=types.GenerateContentConfig(
@@ -988,7 +1101,7 @@ def generate_context_diagram(srs_content: str) -> ContextDiagramResult:
         srs_content=srs_content
     )
 
-    response = client.models.generate_content(
+    response = _generate_content_with_retry(
         model=MODEL_NAME,
         contents=prompt,
         config=types.GenerateContentConfig(
@@ -1178,7 +1291,7 @@ def generate_use_case_diagram(
         srs_content=srs_content
     )
 
-    response = client.models.generate_content(
+    response = _generate_content_with_retry(
         model=MODEL_NAME,
         contents=prompt,
         config=types.GenerateContentConfig(
@@ -1445,7 +1558,7 @@ def generate_activity_diagram(
         srs_content=srs_content
     )
 
-    response = client.models.generate_content(
+    response = _generate_content_with_retry(
         model=MODEL_NAME,
         contents=prompt,
         config=types.GenerateContentConfig(
@@ -1477,7 +1590,7 @@ def generate_activity_diagram(
         diagram_content=diagram_content,
     )
 
-    review_response = client.models.generate_content(
+    review_response = _generate_content_with_retry(
         model=MODEL_NAME,
         contents=review_prompt,
         config=types.GenerateContentConfig(
@@ -2035,7 +2148,7 @@ def generate_object_diagram(
         srs_content=srs_content
     )
 
-    response = client.models.generate_content(
+    response = _generate_content_with_retry(
         model=MODEL_NAME,
         contents=prompt,
         config=types.GenerateContentConfig(
@@ -2067,7 +2180,7 @@ def generate_object_diagram(
         diagram_content=diagram_content,
     )
 
-    review_response = client.models.generate_content(
+    review_response = _generate_content_with_retry(
         model=MODEL_NAME,
         contents=review_prompt,
         config=types.GenerateContentConfig(
@@ -2269,7 +2382,7 @@ def generate_sdlc_plan(data: SDLCPlanInput) -> SDLCPlanResult:
     Return only valid JSON matching the response schema.
     """
 
-    response = client.models.generate_content(
+    response = _generate_content_with_retry(
         model=MODEL_NAME,
         contents=prompt,
         config=types.GenerateContentConfig(

@@ -102,24 +102,32 @@ public sealed class RequirementsController : ControllerBase
             var clarification = savedAnswers.Count > 0
                 ? await CallAi<ClarificationResult>("/api/ai/requirements/clarify/answer", new { projectName = project.Name, projectDescription = project.Description, answers = savedAnswers }, ct)
                 : await CallAi<ClarificationResult>("/api/ai/requirements/clarify", new { projectName = project.Name, projectDescription = project.Description }, ct);
-            project.AnalysisFindingsJson = JsonSerializer.Serialize(new AnalysisFindingsDto(
+            var analysisFindingsJson = JsonSerializer.Serialize(new AnalysisFindingsDto(
                 clarification.MissingInformation,
                 clarification.AmbiguousInformation,
                 clarification.ConflictingInformation,
                 new AnalysisFindingListsDto(clarification.MissingInformation, clarification.AmbiguousInformation, clarification.ConflictingInformation)));
-            await _db.SaveChangesAsync(ct);
             if (clarification.NeedsClarification && clarification.Questions.Count > 0)
             {
+                await using var tx = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+                project.AnalysisFindingsJson = analysisFindingsJson;
                 var round = await SaveRound(projectId, clarification.Questions, ct);
-                if (round is not null) return Ok(await BuildResult(project, ct));
+                if (round is not null)
+                {
+                    await tx.CommitAsync(ct);
+                    return Ok(await BuildResult(project, ct));
+                }
+                await tx.CommitAsync(ct);
             }
-            await GenerateAndPersist(project, ct);
+            var generated = await GenerateRequirements(project, ct);
+            project.AnalysisFindingsJson = analysisFindingsJson;
+            await PersistGeneratedRequirements(project, generated, ct);
             return Ok(await BuildResult(project, ct));
         }
-        catch (AiUnavailableException)
+        catch (AiUnavailableException ex)
         {
-            _logger.LogWarning("Requirements analysis failed because the AI service is unavailable. ProjectId={ProjectId} ExceptionCategory={ExceptionCategory} TraceId={TraceId}", projectId, "AiUnavailable", HttpContext.TraceIdentifier);
-            return Problem(statusCode: 503, title: "Requirements analysis is temporarily unavailable.");
+            _logger.LogWarning("Requirements analysis failed. ProjectId={ProjectId} HttpStatus={HttpStatus} ExceptionCategory={ExceptionCategory} TraceId={TraceId}", projectId, ex.StatusCode, ex.Category, HttpContext.TraceIdentifier);
+            return Problem(statusCode: ex.StatusCode, title: ex.PublicMessage);
         }
     }
 
@@ -165,12 +173,11 @@ public sealed class RequirementsController : ControllerBase
         try
         {
             var result = await CallAi<ClarificationResult>("/api/ai/requirements/clarify/answer", new { projectName = project.Name, projectDescription = project.Description, answers = allAnswers }, ct);
-            project.AnalysisFindingsJson = JsonSerializer.Serialize(new AnalysisFindingsDto(
+            var analysisFindingsJson = JsonSerializer.Serialize(new AnalysisFindingsDto(
                 result.MissingInformation,
                 result.AmbiguousInformation,
                 result.ConflictingInformation,
                 new AnalysisFindingListsDto(result.MissingInformation, result.AmbiguousInformation, result.ConflictingInformation)));
-            await _db.SaveChangesAsync(ct);
             if (result.NeedsClarification && result.Questions.Count > 0 && round.RoundNumber < MaxClarificationRounds)
             {
                 await using var tx = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
@@ -180,6 +187,7 @@ public sealed class RequirementsController : ControllerBase
                     await tx.CommitAsync(ct);
                     return Ok(await BuildResult(project, ct));
                 }
+                project.AnalysisFindingsJson = analysisFindingsJson;
                 await SaveRound(projectId, result.Questions, ct);
                 round.Status = "Completed"; round.CompletedAtUtc = DateTime.UtcNow;
                 await _db.SaveChangesAsync(ct);
@@ -198,6 +206,7 @@ public sealed class RequirementsController : ControllerBase
                     await tx.CommitAsync(ct);
                     return Ok(await BuildResult(project, ct));
                 }
+                project.AnalysisFindingsJson = analysisFindingsJson;
                 await PersistGeneratedRequirements(project, generated, ct);
                 round.Status = "Completed"; round.CompletedAtUtc = DateTime.UtcNow;
                 await _db.SaveChangesAsync(ct);
@@ -205,7 +214,11 @@ public sealed class RequirementsController : ControllerBase
             }
             return Ok(await BuildResult(project, ct));
         }
-        catch (AiUnavailableException) { return Problem(statusCode: 503, title: "Clarification processing is temporarily unavailable. Your answer was saved and can be retried."); }
+        catch (AiUnavailableException ex)
+        {
+            _logger.LogWarning("Clarification processing failed. ProjectId={ProjectId} HttpStatus={HttpStatus} ExceptionCategory={ExceptionCategory} TraceId={TraceId}", projectId, ex.StatusCode, ex.Category, HttpContext.TraceIdentifier);
+            return Problem(statusCode: ex.StatusCode, title: ex.PublicMessage);
+        }
     }
 
     [HttpPost]
@@ -315,12 +328,6 @@ public sealed class RequirementsController : ControllerBase
         _db.ClarificationRounds.Add(round); await _db.SaveChangesAsync(ct); return round;
     }
 
-    private async Task GenerateAndPersist(Project project, CancellationToken ct, IReadOnlyList<object>? answers = null)
-    {
-        var result = await GenerateRequirements(project, ct, answers);
-        await PersistGeneratedRequirements(project, result, ct);
-    }
-
     private async Task<GeneratedRequirements> GenerateRequirements(Project project, CancellationToken ct, IReadOnlyList<object>? answers = null)
     {
         answers ??= await _db.ClarificationQuestions.Where(q => q.Round.ProjectId == project.Id && q.Answer != null)
@@ -330,13 +337,31 @@ public sealed class RequirementsController : ControllerBase
 
     private async Task PersistGeneratedRequirements(Project project, GeneratedRequirements result, CancellationToken ct)
     {
-        await ReturnToDraft(project, ct);
-        _db.Requirements.RemoveRange(_db.Requirements.Where(r => r.ProjectId == project.Id));
         var rows = new List<Requirement>();
         rows.AddRange(result.FunctionalRequirements.Select((r, i) => new Requirement { ProjectId = project.Id, RequirementCode = $"FR-{i + 1:000}", Type = RequirementType.Functional, Description = r.Description, Priority = ParsePriority(r.Priority), Source = r.Source, Rationale = r.Rationale }));
         rows.AddRange(result.NonFunctionalRequirements.Select((r, i) => new Requirement { ProjectId = project.Id, RequirementCode = $"NFR-{i + 1:000}", Type = RequirementType.NonFunctional, Description = r.Description, Priority = ParsePriority(r.Priority), Source = r.Source, Rationale = r.Rationale }));
-        if (rows.Count == 0) throw new AiUnavailableException();
-        _db.Requirements.AddRange(rows); project.WorkflowState = "RequirementsPendingReview"; await _db.SaveChangesAsync(ct);
+        if (rows.Count == 0)
+            throw new AiUnavailableException(502, "The AI service returned no requirements.", "InvalidResponse");
+
+        var ownsTransaction = _db.Database.CurrentTransaction is null;
+        await using var transaction = ownsTransaction
+            ? await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct)
+            : null;
+        if (await _db.Requirements.AnyAsync(r => r.ProjectId == project.Id, ct))
+        {
+            _logger.LogInformation("Skipping duplicate generated requirements. ProjectId={ProjectId} Reason={Reason}", project.Id, "RequirementsAlreadyPersisted");
+            await _db.Entry(project).ReloadAsync(ct);
+            if (ownsTransaction)
+                await transaction!.CommitAsync(ct);
+            return;
+        }
+
+        await ReturnToDraft(project, ct);
+        _db.Requirements.AddRange(rows);
+        project.WorkflowState = "RequirementsPendingReview";
+        await _db.SaveChangesAsync(ct);
+        if (ownsTransaction)
+            await transaction!.CommitAsync(ct);
     }
 
     private async Task ReturnToDraft(Project project, CancellationToken ct)
@@ -360,43 +385,78 @@ public sealed class RequirementsController : ControllerBase
             _logger.LogError("AI service internal authentication is not configured. TraceId={TraceId}", HttpContext.TraceIdentifier);
             throw new AiUnavailableException();
         }
-        var client = _clients.CreateClient("IntelliSE.AI"); client.BaseAddress = baseUri; client.Timeout = TimeSpan.FromSeconds(120);
+        var client = _clients.CreateClient("IntelliSE.AI"); client.BaseAddress = baseUri; client.Timeout = TimeSpan.FromSeconds(270);
         using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(body) }; request.Headers.Add("X-IntelliSE-Service-Key", key);
         _logger.LogInformation("AI service request started. Method={Method} Endpoint={Endpoint} BaseAddress={BaseAddress} TraceId={TraceId}", request.Method, path, baseUri.GetLeftPart(UriPartial.Authority), HttpContext.TraceIdentifier);
         try
         {
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
             _logger.LogInformation("AI service response received. Endpoint={Endpoint} StatusCode={StatusCode} TraceId={TraceId}", path, (int)response.StatusCode, HttpContext.TraceIdentifier);
-            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized || response.StatusCode == System.Net.HttpStatusCode.Forbidden)
-                _logger.LogError("AI service rejected internal authentication. StatusCode={StatusCode} TraceId={TraceId}", (int)response.StatusCode, HttpContext.TraceIdentifier);
             if (!response.IsSuccessStatusCode)
             {
+                var responseBody = await response.Content.ReadAsStringAsync(ct);
+                var serviceCode = ReadAiErrorCode(responseBody);
                 if (response.StatusCode == System.Net.HttpStatusCode.BadRequest && _environment.IsDevelopment())
-                    await LogAiValidationDiagnostics(path, response, ct);
-                throw new AiUnavailableException();
+                    LogAiValidationDiagnostics(path, responseBody);
+
+                var (statusCode, category, publicMessage) = MapAiFailure(response.StatusCode, serviceCode);
+                _logger.LogWarning("AI service request failed. Endpoint={Endpoint} UpstreamStatus={UpstreamStatus} ServiceCode={ServiceCode} FailureCategory={FailureCategory} TraceId={TraceId}", path, (int)response.StatusCode, serviceCode, category, HttpContext.TraceIdentifier);
+                throw new AiUnavailableException(statusCode, publicMessage, category);
             }
-            return await response.Content.ReadFromJsonAsync<T>(cancellationToken: ct) ?? throw new AiUnavailableException();
+            return await response.Content.ReadFromJsonAsync<T>(cancellationToken: ct)
+                ?? throw new AiUnavailableException(502, "The AI service returned an invalid response.", "InvalidResponse");
         }
         catch (HttpRequestException ex)
         {
             _logger.LogError(ex, "AI service connection failed. Endpoint={Endpoint} ExceptionCategory={ExceptionCategory} TraceId={TraceId}", path, "ConnectionFailure", HttpContext.TraceIdentifier);
-            throw new AiUnavailableException();
+            throw new AiUnavailableException(502, "The AI service could not be reached.", "ConnectionFailure");
         }
         catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
         {
             _logger.LogError(ex, "AI service request timed out. Endpoint={Endpoint} ExceptionCategory={ExceptionCategory} TraceId={TraceId}", path, "Timeout", HttpContext.TraceIdentifier);
-            throw new AiUnavailableException();
+            throw new AiUnavailableException(504, "The AI service request timed out.", "Timeout");
         }
         catch (JsonException ex)
         {
             _logger.LogError(ex, "AI service response could not be parsed. Endpoint={Endpoint} ExceptionCategory={ExceptionCategory} TraceId={TraceId}", path, "InvalidResponse", HttpContext.TraceIdentifier);
-            throw new AiUnavailableException();
+            throw new AiUnavailableException(502, "The AI service returned an invalid response.", "InvalidResponse");
         }
     }
 
-    private async Task LogAiValidationDiagnostics(string path, HttpResponseMessage response, CancellationToken ct)
+    private static string? ReadAiErrorCode(string body)
     {
-        var body = await response.Content.ReadAsStringAsync(ct);
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            return document.RootElement.TryGetProperty("code", out var code)
+                ? code.GetString()
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static (int StatusCode, string Category, string PublicMessage) MapAiFailure(System.Net.HttpStatusCode status, string? serviceCode)
+    {
+        if (serviceCode == "AI_RATE_LIMITED" || status == System.Net.HttpStatusCode.TooManyRequests)
+            return (429, "ProviderRateLimited", "The AI provider is rate-limited. Please retry shortly.");
+        if (serviceCode == "AI_TIMEOUT" || status == System.Net.HttpStatusCode.GatewayTimeout)
+            return (504, "ProviderTimeout", "The AI provider request timed out.");
+        if (serviceCode == "AI_UNAVAILABLE" || status == System.Net.HttpStatusCode.ServiceUnavailable)
+            return (503, "ProviderUnavailable", "The AI provider is temporarily unavailable.");
+        if (serviceCode == "AI_AUTHENTICATION_FAILED" || status is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+            return (502, "ProviderAuthentication", "The AI provider rejected its configured credentials.");
+        if (serviceCode == "AI_MODEL_UNAVAILABLE")
+            return (502, "ModelUnavailable", "The configured AI model is unavailable.");
+        if (serviceCode == "AI_INVALID_RESPONSE" || status is System.Net.HttpStatusCode.BadRequest or System.Net.HttpStatusCode.UnprocessableEntity)
+            return (502, "InvalidResponse", "The AI provider returned an invalid request or response.");
+        return (502, "ProviderFailure", "The AI provider request failed. Check runtime logs for details.");
+    }
+
+    private void LogAiValidationDiagnostics(string path, string body)
+    {
         try
         {
             using var document = JsonDocument.Parse(body);
@@ -454,5 +514,20 @@ public sealed class RequirementsController : ControllerBase
     private sealed record GeneratedRequirement(string Type, string Description, string Priority, string Rationale, string Source);
     private sealed record ClarificationResult(bool NeedsClarification, List<ClarificationQuestion> Questions, List<string> MissingInformation, List<string> AmbiguousInformation, List<string> ConflictingInformation);
     private sealed record ClarificationQuestion(string Question, string Reason, string RelatedArea);
-    private sealed class AiUnavailableException : Exception;
+    private sealed class AiUnavailableException : Exception
+    {
+        public AiUnavailableException(
+            int statusCode = 503,
+            string publicMessage = "The AI service is temporarily unavailable.",
+            string category = "ProviderUnavailable") : base(category)
+        {
+            StatusCode = statusCode;
+            PublicMessage = publicMessage;
+            Category = category;
+        }
+
+        public int StatusCode { get; }
+        public string PublicMessage { get; }
+        public string Category { get; }
+    }
 }
