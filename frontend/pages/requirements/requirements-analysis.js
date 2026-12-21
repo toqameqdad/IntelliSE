@@ -6,7 +6,7 @@ window.IntelliSEProjectContextReady.then(project => {
     const projectId = selected?.id;
     const listF = byId("functionalRequirementsList"), listN = byId("nonFunctionalRequirementsList");
     const dialog = byId("requirementDialog"), form = byId("requirementForm");
-    let requirements = [], rounds = [], state = "RequirementsDraft", editingId = null, busy = false, selectedCategory = "Functional";
+    let requirements = [], rounds = [], state = "RequirementsDraft", latestApprovedVersionId = null, editingId = null, busy = false, selectedCategory = "Functional";
 
     const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
     const endpoint = `/api/projects/${encodeURIComponent(projectId || "0")}/requirements`;
@@ -57,6 +57,9 @@ window.IntelliSEProjectContextReady.then(project => {
         document.querySelectorAll("#addFunctionalRequirementButton, #addNonFunctionalRequirementButton").forEach(b => b.disabled = busy || !projectId);
         byId("versionHistoryButton").disabled = !projectId;
         byId("saveStatus").textContent = isApproved() ? "Approved version saved" : requirements.length ? "Draft stored on server" : "";
+        const continueToSrs = byId("continueToSrsButton");
+        continueToSrs.hidden = !isApproved() || !latestApprovedVersionId;
+        if (!continueToSrs.hidden) continueToSrs.href = `${window.IntelliSERoutes.projectUrl(window.IntelliSERoutes.srs, projectId)}&requirementsVersionId=${encodeURIComponent(latestApprovedVersionId)}`;
     }
     function renderRounds() {
         const pending = rounds.find(r => r.status === "PendingAnswers");
@@ -65,7 +68,7 @@ window.IntelliSEProjectContextReady.then(project => {
         byId("clarificationQuestionsList").innerHTML = pending.questions.map(q => `<div class="form-group"><label for="answer-${q.id}">${esc(q.question)}</label><p>${esc(q.reason)} · ${esc(q.relatedArea)}</p><textarea id="answer-${q.id}" data-question-id="${q.id}" rows="3" maxlength="4000" required>${esc(q.answer || "")}</textarea></div>`).join("");
     }
     function updateFrom(result) {
-        requirements = result.requirements || []; rounds = result.clarificationRounds || []; state = result.workflowState || "RequirementsDraft";
+        requirements = result.requirements || []; rounds = result.clarificationRounds || []; state = result.workflowState || "RequirementsDraft"; latestApprovedVersionId = result.latestApprovedVersionId || null;
         const findings = result.analysisFindings || {};
         [["missingInformation", "missingCount", "missingRequirementsList"], ["ambiguousInformation", "ambiguousCount", "ambiguousRequirementsList"], ["conflictingInformation", "conflictingCount", "conflictingRequirementsList"]].forEach(([key, countId, listId]) => {
             const items = findings[key] || []; byId(countId).textContent = items.length; byId(listId).innerHTML = items.map(item => `<li>${esc(item)}</li>`).join("");
@@ -140,7 +143,7 @@ window.IntelliSEProjectContextReady.then(project => {
     byId("approveRequirementsButton").addEventListener("click", async () => {
         if (!await window.IntelliSEFeedback.confirmInline("Approve this requirements version? Later edits will create a new draft.", { acceptText: "Approve" })) return;
         busyState(true);
-        try { await window.IntelliSEApi.request(`${endpoint}/approve`, { method: "POST", body: "{}" }); state = "RequirementsApproved"; render(); msg("Requirements approved and versioned.", "success"); }
+        try { await window.IntelliSEApi.request(`${endpoint}/approve`, { method: "POST", body: "{}" }); await refresh(); msg("Requirements approved and versioned.", "success"); }
         catch (error) { msg(error.message, "error"); }
         finally { busyState(false); }
     });

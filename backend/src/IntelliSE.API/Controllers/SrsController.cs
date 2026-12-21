@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using IntelliSE.Domain.Entities;
 using IntelliSE.Infrastructure.Persistence;
+using IntelliSE.API.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -50,6 +51,53 @@ public sealed class SrsController : ControllerBase
             latestApprovedVersion = approved?.VersionNumber,
             isApproved = document is not null && approved?.Content == document.DraftContent
         });
+    }
+
+    [HttpGet("export/docx")]
+    public async Task<IActionResult> ExportDocx(int projectId, [FromQuery] int? versionNumber, CancellationToken ct)
+    {
+        var project = await OwnedProject(projectId, ct);
+        if (project is null) return NotFound();
+        var document = await _db.SrsDocuments.AsNoTracking().FirstOrDefaultAsync(x => x.ProjectId == projectId, ct);
+        if (document is null || string.IsNullOrWhiteSpace(document.DraftContent)) return NotFound();
+
+        var approvedVersion = versionNumber.HasValue
+            ? await _db.SrsVersions.AsNoTracking().Where(x => x.SrsDocumentId == document.Id && x.VersionNumber == versionNumber.Value)
+                .Select(x => new { x.VersionNumber, x.Content }).FirstOrDefaultAsync(ct)
+            : null;
+        if (versionNumber.HasValue && approvedVersion is null) return NotFound();
+        var isApproved = approvedVersion is not null;
+        var content = approvedVersion?.Content ?? document.DraftContent;
+        var versionLabel = isApproved ? $"Version {approvedVersion!.VersionNumber}" : "Draft";
+        var bytes = SrsDocxExporter.Create(project.Name, versionLabel, content);
+        var safeProjectName = string.Join("-", project.Name.Split(Path.GetInvalidFileNameChars(), StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        if (string.IsNullOrWhiteSpace(safeProjectName)) safeProjectName = "Project";
+        Response.Headers.Append("Access-Control-Expose-Headers", "Content-Disposition");
+        return File(bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", $"{safeProjectName}-SRS-{(isApproved ? $"v{approvedVersion!.VersionNumber}" : "Draft")}.docx");
+    }
+
+    [HttpGet("export/pdf")]
+    public async Task<IActionResult> ExportPdf(int projectId, [FromQuery] int? versionNumber, CancellationToken ct)
+    {
+        var project = await OwnedProject(projectId, ct);
+        if (project is null) return NotFound();
+        var document = await _db.SrsDocuments.AsNoTracking().FirstOrDefaultAsync(x => x.ProjectId == projectId, ct);
+        if (document is null || string.IsNullOrWhiteSpace(document.DraftContent)) return NotFound();
+
+        var approvedVersion = versionNumber.HasValue
+            ? await _db.SrsVersions.AsNoTracking().Where(x => x.SrsDocumentId == document.Id && x.VersionNumber == versionNumber.Value)
+                .Select(x => new { x.VersionNumber, x.Content }).FirstOrDefaultAsync(ct)
+            : null;
+        if (versionNumber.HasValue && approvedVersion is null) return NotFound();
+
+        var isApproved = approvedVersion is not null;
+        var versionLabel = isApproved ? $"Version {approvedVersion!.VersionNumber}" : "Draft";
+        var content = SrsPdfExporter.WithDocumentStatus(approvedVersion?.Content ?? document.DraftContent, isApproved);
+        var bytes = SrsPdfExporter.Create(project.Name, versionLabel, content);
+        var safeProjectName = string.Join("-", project.Name.Split(Path.GetInvalidFileNameChars(), StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        if (string.IsNullOrWhiteSpace(safeProjectName)) safeProjectName = "Project";
+        Response.Headers.Append("Access-Control-Expose-Headers", "Content-Disposition");
+        return File(bytes, "application/pdf", $"{safeProjectName}-SRS-{(isApproved ? $"v{approvedVersion!.VersionNumber}" : "Draft")}.pdf");
     }
 
     [HttpPost("generate")]

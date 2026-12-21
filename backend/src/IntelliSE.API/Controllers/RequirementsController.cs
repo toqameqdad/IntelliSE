@@ -309,9 +309,9 @@ public sealed class RequirementsController : ControllerBase
         var requirements = rows.Select(ToDto).ToList();
         var rounds = await _db.ClarificationRounds.AsNoTracking().Where(x => x.ProjectId == project.Id).OrderBy(x => x.RoundNumber)
             .Select(x => new { x.Id, x.RoundNumber, x.Status, questions = x.Questions.OrderBy(q => q.Id).Select(q => new { q.Id, q.Question, q.Reason, q.RelatedArea, q.Answer }) }).ToListAsync(ct);
-        var version = await _db.RequirementVersions.AsNoTracking().Where(x => x.ProjectId == project.Id).OrderByDescending(x => x.VersionNumber).Select(x => (int?)x.VersionNumber).FirstOrDefaultAsync(ct);
+        var latestVersion = await _db.RequirementVersions.AsNoTracking().Where(x => x.ProjectId == project.Id).OrderByDescending(x => x.VersionNumber).Select(x => new { x.Id, x.VersionNumber }).FirstOrDefaultAsync(ct);
         var workflowState = project.WorkflowState == "SrsApproved" ? "RequirementsApproved" : project.WorkflowState;
-        return new { projectId = project.Id, projectName = project.Name, projectDescription = project.Description, workflowState, analysisFindings = JsonSerializer.Deserialize<JsonElement>(project.AnalysisFindingsJson), requirements, clarificationRounds = rounds, latestApprovedVersion = version };
+        return new { projectId = project.Id, projectName = project.Name, projectDescription = project.Description, workflowState, analysisFindings = JsonSerializer.Deserialize<JsonElement>(project.AnalysisFindingsJson), requirements, clarificationRounds = rounds, latestApprovedVersion = latestVersion?.VersionNumber, latestApprovedVersionId = latestVersion?.Id };
     }
 
     private async Task<object?> GetVersion(int projectId, int version, CancellationToken ct)

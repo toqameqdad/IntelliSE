@@ -54,11 +54,22 @@
                 </select>
             </div>
             <div class="srs-editor-container">
-                <div class="srs-editor-header"><label for="srsEditor">SRS Document</label><span id="srsEditorMode">Editable</span></div>
+                <div class="srs-editor-header"><label for="srsEditor">SRS Document</label><span id="srsEditorMode">Draft</span></div>
+                <div class="srs-view-switch" role="tablist" aria-label="SRS document mode">
+                    <button type="button" id="srsPreviewModeButton" class="srs-view-tab is-active" role="tab" aria-selected="true" aria-controls="srsPreviewPanel">Preview</button>
+                    <button type="button" id="srsEditModeButton" class="srs-view-tab" role="tab" aria-selected="false" aria-controls="srsEditor">Edit</button>
+                </div>
+                <article id="srsPreviewPanel" class="srs-preview" role="tabpanel" aria-label="Formatted SRS preview"></article>
                 <textarea id="srsEditor" class="srs-editor" rows="32" dir="auto" spellcheck="true" placeholder="Generate an SRS to start editing." aria-label="Editable SRS document"></textarea>
                 <div class="srs-editor-footer"><span id="srsWordCount">0 words</span><span id="srsEditorFooterStatus">Drafts are saved automatically.</span></div>
             </div>
-            <div class="srs-export-section"><h3>Export</h3><div class="srs-export-actions"><button type="button" id="exportSrsPdfButton" class="secondary-button">Print / Export PDF</button><button type="button" id="exportSrsDocxButton" class="secondary-button">Export DOCX</button></div></div>
+            <section class="srs-export-section" aria-labelledby="srsExportHeading">
+                <div class="srs-export-copy"><span class="section-label">DOCUMENT OUTPUT</span><h3 id="srsExportHeading">Export Document</h3><p>Download a print-ready PDF or an editable Word document.</p></div>
+                <div class="srs-export-actions">
+                    <button type="button" id="exportSrsPdfButton" class="srs-export-button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2.75h8l4.25 4.3v13.2A1.75 1.75 0 0 1 16.5 22h-10a1.75 1.75 0 0 1-1.75-1.75v-15A2.5 2.5 0 0 1 7.25 2.75H14v4.5h4.1M7.5 14.5h9M7.5 17.5h6"/></svg><span><strong>Export PDF</strong><small>Print-ready document</small></span></button>
+                    <button type="button" id="exportSrsDocxButton" class="srs-export-button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2.75h8l4.25 4.3v13.2A1.75 1.75 0 0 1 16.5 22h-10a1.75 1.75 0 0 1-1.75-1.75v-15A2.5 2.5 0 0 1 7.25 2.75H14v4.5h4.1M7.5 14.5h9M7.5 17.5h6"/><path d="m8 9 2.2 3L8 15m4.2-6 2.2 3-2.2 3"/></svg><span><strong>Export Word</strong><small>Editable .DOCX file</small></span></button>
+                </div>
+            </section>
             <div class="srs-actions"><button type="button" id="saveSrsDraftButton" class="secondary-button">Save Draft</button><button type="button" id="regenerateSrsButton" class="secondary-button">Regenerate SRS</button><button type="button" id="approveSrsButton" class="primary-button">Approve SRS</button><a id="nextStageLink" class="primary-button" href="/pages/diagrams/diagrams.html" hidden>Continue to Context Diagram</a></div>
             <p id="srsApprovalMessage" class="approval-message" role="status" aria-live="polite"></p>
             <section id="srsApprovalConfirm" class="srs-inline-confirm" hidden><h3>Approve this SRS?</h3><p>Approval creates an immutable version and unlocks the next workflow stage.</p><div class="dialog-actions"><button id="cancelSrsApprovalButton" type="button" class="secondary-button">Review More</button><button id="confirmSrsApprovalButton" type="button" class="primary-button">Confirm Approval</button></div></section>
