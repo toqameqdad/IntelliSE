@@ -1,0 +1,108 @@
+[hidden] {
+    display: none !important;
+}
+
+.auth-page .auth-main {
+    min-height: 100vh;
+    padding: clamp(22px, 5vh, 54px) 18px;
+}
+
+.auth-page .auth-container {
+    max-width: 480px;
+}
+
+.auth-page .auth-form-container {
+    padding: clamp(28px, 5vw, 46px);
+}
+
+.auth-page .form-group {
+    min-width: 0;
+}
+
+.auth-page .form-group input.is-invalid {
+    border-color: var(--intellise-error);
+    box-shadow: 0 0 0 3px rgba(167, 44, 58, 0.10);
+}
+
+.field-feedback {
+    margin-top: 6px;
+    color: var(--intellise-error);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.intellise-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    margin: 0 0 16px;
+    padding: 11px 13px;
+    border: 1px solid transparent;
+    border-radius: var(--intellise-radius-sm);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.intellise-alert__icon {
+    display: inline-flex;
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.intellise-alert--error {
+    color: var(--intellise-error);
+    background: var(--intellise-error-bg);
+    border-color: var(--intellise-error-border);
+}
+
+.intellise-alert--warning {
+    color: var(--intellise-warning);
+    background: var(--intellise-warning-bg);
+    border-color: #ead6a7;
+}
+
+.intellise-alert--success {
+    color: var(--intellise-success);
+    background: var(--intellise-success-bg);
+    border-color: #c5e3ce;
+}
+
+.intellise-alert--info {
+    color: var(--intellise-info);
+    background: var(--intellise-info-bg);
+    border-color: #ccd9ef;
+}
+
+.auth-page .intellise-alert {
+    margin: 0 0 14px;
+}
+
+.intellise-toast-region {
+    position: fixed;
+    z-index: 9999;
+    top: 16px;
+    right: 16px;
+    width: min(380px, calc(100vw - 32px));
+}
+
+.intellise-toast {
+    box-shadow: var(--intellise-shadow);
+}
+
+@media (max-width: 600px) {
+    .auth-page .auth-main {
+        padding: 18px 12px;
+    }
+
+    .auth-page .auth-container {
+        border-radius: var(--intellise-radius-md);
+    }
+}

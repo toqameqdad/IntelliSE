@@ -1,0 +1,54 @@
+/* Shared mascot artwork and state layers for the hero and privacy panel. */
+.auth-page .mountain-mascot { display: block; width: 100%; height: 100%; overflow: visible; }
+.auth-page .auth-mascot-slot { position: absolute; z-index: 3; top: 12%; left: 58%; width: 10%; height: 15%; pointer-events: none; filter: drop-shadow(0 2px 5px #8e4bc455); }
+.auth-page .auth-mascot-slot .mascot-peak,
+.auth-page .auth-mascot-slot .mascot-flag { display: none; }
+.auth-page .mascot-eye-white { fill: #fff9ff; transition: opacity .18s ease; }
+.auth-page .mascot-pupil { fill: #35115f; transition: opacity .18s ease; }
+.auth-page .mascot-eyes { transform-box: fill-box; transform-origin: center; translate: 0 6px; }
+.auth-page .auth-visual[data-mascot-state="open"] .auth-mascot-slot .mascot-eyes { animation: auth-mountain-blink 6s ease-in-out infinite; }
+.auth-page .mascot-brow { fill: none; stroke: #4b2470; stroke-width: 3; stroke-linecap: round; }
+.auth-page .mascot-smile { fill: none; stroke: #351957; stroke-width: 2.6; stroke-linecap: round; }
+.auth-page .mascot-closed-eye { fill: none; stroke: #35115f; stroke-width: 3; stroke-linecap: round; opacity: 0; }
+.auth-page .mascot-blush { fill: none; stroke: #ed91c7; stroke-width: 2.2; stroke-linecap: round; opacity: .82; }
+.auth-page .mascot-hands { opacity: 0; transition: opacity .16s ease; pointer-events: none; }
+.auth-page .mascot-hand { transform-box: fill-box; transform-origin: center; transition: transform .38s cubic-bezier(.2,.8,.25,1); }
+.auth-page .mascot-hand-left { transform: translate(-12px, 15px) rotate(-8deg); }
+.auth-page .mascot-hand-right { transform: translate(12px, 15px) rotate(8deg); }
+.auth-page .mascot-hand-shape { stroke: #c9b8dc; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.auth-page .mascot-hand-highlight { fill: none; stroke: #fffaff; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
+.auth-page .mascot-finger-line, .auth-page .mascot-palm-line { fill: none; stroke: #bda6d3; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+.auth-page .eyes-closed .mascot-eye-white,
+.auth-page .eyes-closed .mascot-pupil { opacity: 0; }
+.auth-page .eyes-closed .mascot-closed-eye { opacity: 1; }
+.auth-page [data-state="covered"] .mascot-hands { opacity: 1; }
+.auth-page [data-state="covered"] .mascot-hand { transform: none; }
+.auth-page [data-state="covered"] .mascot-eyes { opacity: 0; }
+.auth-page .auth-visual.is-email-focused .auth-mascot-slot .mascot-pupil { translate: 2px -1px; }
+.auth-page .auth-visual[data-mascot-state="closed"] .auth-mascot-slot .mascot-eye-white,
+.auth-page .auth-visual[data-mascot-state="closed"] .auth-mascot-slot .mascot-pupil { opacity: 0; }
+.auth-page .auth-visual[data-mascot-state="closed"] .auth-mascot-slot .mascot-closed-eye { opacity: 1; }
+.auth-page .auth-visual[data-mascot-state="covered"] .auth-mascot-slot .mascot-hands { opacity: 1; }
+.auth-page .auth-visual[data-mascot-state="covered"] .auth-mascot-slot .mascot-hand { transform: none; }
+.auth-page .auth-visual[data-mascot-state="covered"] .auth-mascot-slot .mascot-eyes { opacity: 0; animation: none; }
+.auth-page .privacy-demo { isolation: isolate; }
+.auth-page .demo-state { flex: 1 1 0; align-self: stretch; justify-content: flex-start; }
+.auth-page .demo-state span { white-space: nowrap; }
+.auth-page .demo-mascot { display: block; width: clamp(35px, 4vw, 52px); height: 42px; }
+.auth-page .demo-mascot .mountain-mascot { overflow: visible; }
+.auth-page .demo-mascot[data-state="covered"] .mountain-mascot .mascot-hands { opacity: 1; }
+.auth-page .demo-mascot[data-state="covered"] .mountain-mascot .mascot-hand { transform: none; }
+.auth-page .demo-mascot[data-state="covered"] .mountain-mascot .mascot-eyes { opacity: 0; }
+.auth-page .demo-mascot[data-state="closed"] .mascot-eye-white,
+.auth-page .demo-mascot[data-state="closed"] .mascot-pupil { opacity: 0; }
+.auth-page .demo-mascot[data-state="closed"] .mascot-closed-eye { opacity: 1; }
+
+@keyframes auth-mountain-blink {
+    0%, 94%, 100% { transform: scaleY(1); }
+    96% { transform: scaleY(.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-page .mascot-eyes { animation: none !important; }
+    .auth-page .mascot-eye-white, .auth-page .mascot-pupil, .auth-page .mascot-hands, .auth-page .mascot-hand { transition: none; }
+}

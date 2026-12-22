@@ -1,0 +1,4 @@
+# Development and test-only dependencies. Runtime packages are pinned in requirements.txt.
+-r requirements.txt
+httpx==0.29.0
+pytest==9.2.0

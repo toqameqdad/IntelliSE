@@ -8,7 +8,9 @@
 
     <title>IntelliSE | AI Software Engineering</title>
 
-    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="/shared/styles/design-tokens.css">
+    <link rel="stylesheet" href="/shared/styles/app.css">
+    <link rel="stylesheet" href="/shared/styles/auth-feedback.css">
 
     <style>
 
@@ -74,11 +76,12 @@
 
         .landing-page .logout-btn {
             padding: 10px 22px;
-            border: 1.5px solid #9654dd;
+            border: 0;
             border-radius: 25px;
-            color: #7030b5;
+            color: #ffffff;
             text-decoration: none;
-            background: transparent;
+            background: linear-gradient(115deg,#a83bea,#6e24c5 52%,#5215a3);
+            box-shadow: 0 9px 24px rgba(111,35,193,.23);
         }
 
         /* ===== Hero ===== */
@@ -760,9 +763,7 @@
 
         <nav class="navbar">
 
-            <a href="index.html" class="logo">
-                ✧ IntelliSE
-            </a>
+            <a href="/index.html" class="logo"><img class="intellise-logo" src="/assets/images/intellise-logo.svg" alt="IntelliSE"></a>
 
             <div class="nav-links">
                 <a href="#home">Home</a>
@@ -770,8 +771,8 @@
                 <a href="#about">About</a>
             </div>
 
-            <a href="login.html" class="logout-btn">
-                Logout
+            <a href="/pages/auth/login.html" class="logout-btn" id="homeAuthLink">
+                Login
             </a>
 
         </nav>
@@ -800,8 +801,8 @@
                 software engineering journey.
             </p>
 
-            <a href="login.html" class="journey-start-btn">
-                Start Your Journey
+            <a href="/pages/auth/signup.html" class="journey-start-btn">
+                Get Started
                 <span>→</span>
             </a>
 
@@ -812,7 +813,7 @@
 
         <div class="professional-landscape">
 
-            <img src="assets/images/journey-clean.png"
+            <img src="/assets/images/journey-clean.png"
                  alt="A glowing journey through purple mountains">
 
 
@@ -1304,6 +1305,25 @@
 
         });
 
+    </script>
+
+    <script src="/shared/utils/routes.js"></script>
+    <script src="/shared/services/api-client.js"></script>
+    <script src="/shared/services/auth-service.js"></script>
+    <script>
+        (async function updateHomeAuthNavigation() {
+            const authLink = document.getElementById("homeAuthLink");
+            if (!authLink) return;
+
+            try {
+                await window.IntelliSEAuth.getCurrentUser();
+                authLink.href = window.IntelliSERoutes.dashboard;
+                authLink.textContent = "Dashboard";
+                authLink.setAttribute("aria-label", "Open Dashboard");
+            } catch {
+                // Keep the existing Login link visible when no session is active.
+            }
+        })();
     </script>
 
 </body>

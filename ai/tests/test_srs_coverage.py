@@ -65,6 +65,21 @@ def test_srs_coverage_accepts_expected_counts_and_ids(approved_requirements):
     assert validate_srs_coverage(approved_requirements, result) is result
 
 
+def test_srs_coverage_preserves_approved_requirement_ids(approved_requirements):
+    source = approved_requirements.model_copy(update={
+        "functional_requirements": [
+            approved_requirements.functional_requirements[0].model_copy(update={"requirement_id": "FR-004"}),
+            approved_requirements.functional_requirements[1].model_copy(update={"requirement_id": "FR-007"}),
+        ],
+        "non_functional_requirements": [
+            approved_requirements.non_functional_requirements[0].model_copy(update={"requirement_id": "NFR-003"})
+        ],
+    })
+    result = srs_with_ids(["FR-004", "FR-007"], ["NFR-003"])
+
+    assert validate_srs_coverage(source, result) is result
+
+
 @pytest.mark.parametrize(
     "functional_ids, non_functional_ids",
     [

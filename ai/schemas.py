@@ -31,8 +31,8 @@ class DiagramGenerationInput(RootModel[dict[str, Any]]):
 
 
 class ProjectInput(BaseSchema):
-    project_name: str = Field(min_length=1)
-    project_description: str = Field(min_length=20)
+    project_name: str = Field(min_length=2, max_length=200)
+    project_description: str = Field(min_length=20, max_length=10000)
 
 
 class Requirement(BaseSchema):
@@ -93,6 +93,32 @@ class ClarificationQuestion(BaseSchema):
 class ClarificationResult(BaseSchema):
     needs_clarification: bool
     questions: list[ClarificationQuestion]
+    missing_information: list[str] = Field(default_factory=list)
+    ambiguous_information: list[str] = Field(default_factory=list)
+    conflicting_information: list[str] = Field(default_factory=list)
+
+
+class AnalysisFindings(BaseSchema):
+    missing_information: list[str] = Field(default_factory=list)
+    ambiguous_information: list[str] = Field(default_factory=list)
+    conflicting_information: list[str] = Field(default_factory=list)
+
+
+class CoverageEvidence(BaseSchema):
+    requirement_id: str = Field(min_length=1, max_length=100)
+    quote: str = Field(min_length=1, max_length=1000)
+
+
+class CoverageFindingAssessment(BaseSchema):
+    finding: str = Field(min_length=1, max_length=2000)
+    resolved: bool
+    evidence: list[CoverageEvidence] = Field(default_factory=list, max_length=20)
+
+
+class RequirementCoverageAssessment(BaseSchema):
+    missing_information: list[CoverageFindingAssessment] = Field(default_factory=list)
+    ambiguous_information: list[CoverageFindingAssessment] = Field(default_factory=list)
+    conflicting_information: list[CoverageFindingAssessment] = Field(default_factory=list)
 
 
 class ClarificationAnswer(BaseSchema):
@@ -101,19 +127,51 @@ class ClarificationAnswer(BaseSchema):
 
 
 class ClarificationAnswersInput(ProjectInput):
-    answers: list[ClarificationAnswer] = Field(min_length=1)
+    answers: list[ClarificationAnswer] = Field(min_length=1, max_length=100)
 
 
 class RequirementsGenerationInput(ProjectInput):
-    answers: list[ClarificationAnswer] = Field(default_factory=list)
+    answers: list[ClarificationAnswer] = Field(default_factory=list, max_length=100)
 
+
+class RequirementCoverageItem(BaseSchema):
+    requirement_id: str = Field(min_length=1, max_length=100)
+    type: Literal["functional", "non_functional"]
+    description: str = Field(min_length=1, max_length=4000)
+
+
+class RequirementCoverageInput(ProjectInput):
+    requirements: list[RequirementCoverageItem] = Field(min_length=1, max_length=500)
+    previous_findings: AnalysisFindings
+    baseline_findings: AnalysisFindings = Field(default_factory=AnalysisFindings)
+    answers: list[ClarificationAnswer] = Field(default_factory=list, max_length=100)
+
+
+
+class SRSRequirementInput(BaseSchema):
+    requirement_id: str | None = Field(default=None, alias="id")
+    type: Literal["functional", "non_functional"]
+    description: str = Field(min_length=1)
+    priority: Literal["must", "should"]
+    rationale: str = Field(min_length=1)
+    source: Literal["explicit", "inferred"]
 
 
 class SRSInput(BaseSchema):
     project_name: str = Field(min_length=1)
     project_description: str = Field(min_length=20)
-    functional_requirements: list[Requirement] = Field(min_length=1)
-    non_functional_requirements: list[Requirement] = Field(min_length=1)
+    functional_requirements: list[SRSRequirementInput] = Field(default_factory=list)
+    non_functional_requirements: list[SRSRequirementInput] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_approved_requirements(self):
+        if not self.functional_requirements and not self.non_functional_requirements:
+            raise ValueError("At least one approved requirement is required")
+        if any(item.type != "functional" for item in self.functional_requirements):
+            raise ValueError("Functional requirements must have type 'functional'")
+        if any(item.type != "non_functional" for item in self.non_functional_requirements):
+            raise ValueError("Non-functional requirements must have type 'non_functional'")
+        return self
 
 
 class SRSIntroduction(BaseSchema):
@@ -176,12 +234,12 @@ class SRSResult(BaseSchema):
 def validate_srs_coverage(source: SRSInput, result: SRSResult) -> SRSResult:
     """Check requirement counts and IDs; semantic fidelity needs separate review."""
     expected_functional_ids = [
-        f"FR-{index:03d}"
-        for index in range(1, len(source.functional_requirements) + 1)
+        item.requirement_id or f"FR-{index:03d}"
+        for index, item in enumerate(source.functional_requirements, 1)
     ]
     expected_non_functional_ids = [
-        f"NFR-{index:03d}"
-        for index in range(1, len(source.non_functional_requirements) + 1)
+        item.requirement_id or f"NFR-{index:03d}"
+        for index, item in enumerate(source.non_functional_requirements, 1)
     ]
 
     if [item.id for item in result.functional_requirements] != expected_functional_ids:

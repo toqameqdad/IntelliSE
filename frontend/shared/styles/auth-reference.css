@@ -1,0 +1,767 @@
+/* Shared login and sign up scene. The illustration asset is the coordinate plane
+   for every floating feature, the mountain face, and the privacy strip. */
+.auth-page {
+    min-height: 100vh;
+    overflow-x: hidden;
+    color: #351957;
+    background: linear-gradient(120deg, #f4e8fc 0%, #fbf7fd 57%, #efe0fa 100%);
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+body.auth-page {
+    background: linear-gradient(120deg, #f4e8fc 0%, #fbf7fd 57%, #efe0fa 100%) !important;
+}
+
+.auth-page .auth-main {
+    display: grid;
+    min-height: 100vh;
+    padding: 0;
+}
+
+.auth-page .auth-container {
+    position: relative;
+    box-sizing: border-box;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.35fr) minmax(min(520px, 40vw), .85fr) !important;
+    align-items: center;
+    gap: clamp(24px, 3vw, 54px);
+    width: 100%;
+    max-width: none !important;
+    min-height: 100vh;
+    padding: 0 clamp(28px, 4vw, 76px);
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.auth-page .auth-info {
+    position: relative;
+    box-sizing: border-box;
+    z-index: 1;
+    display: block !important;
+    align-self: start;
+    height: 100vh;
+    min-width: 0;
+    min-height: 100vh;
+    padding: 32px 0 0 !important;
+    overflow: visible !important;
+    isolation: auto;
+    --auth-art-width: min(100vw, 133.34vh);
+    --auth-art-height: calc(var(--auth-art-width) * .745856);
+    --auth-art-gutter: clamp(28px, 4vw, 76px);
+    background: transparent !important;
+}
+
+@media (min-width: 761px) {
+    /* Keep the full-height journey beside the naturally taller sign-up form
+       as the form scrolls past the first viewport. */
+    .auth-page .auth-visual {
+        position: sticky;
+        top: 0;
+        align-self: start;
+    }
+}
+
+.auth-page .auth-brand {
+    position: relative;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    height: auto;
+    text-decoration: none;
+}
+
+.auth-page .auth-brand .intellise-logo {
+    display: block;
+    width: 210px;
+    height: auto;
+}
+
+.auth-page .auth-label-row {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: clamp(24px, 3vh, 42px) 0 10px;
+}
+
+.auth-page .auth-stars {
+    position: static;
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0;
+    transform: none;
+}
+
+.auth-page .privacy-star {
+    width: 44px;
+    height: 44px;
+    overflow: visible;
+    animation: privacy-star-float 3.2s ease-in-out infinite;
+}
+
+.auth-page .privacy-star + .privacy-star { animation-delay: -1.2s; }
+.auth-page .privacy-star .privacy-cloud { display: none; }
+
+.auth-page .auth-label {
+    display: inline-flex;
+    align-items: center;
+    margin: 0 !important;
+    padding: 8px 16px !important;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .68) !important;
+    box-shadow: 0 4px 14px #7b42a01a;
+    color: #6420a4 !important;
+    font-size: 15px !important;
+    font-weight: 700;
+    letter-spacing: 0 !important;
+    white-space: nowrap;
+}
+
+.auth-page .auth-info h1 {
+    position: relative;
+    z-index: 4;
+    max-width: 660px;
+    margin: 0 0 16px -8px;
+    color: #35204f;
+    font-size: clamp(40px, 3.8vw, 58px);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -.045em;
+}
+
+.auth-page .auth-info h1 span { position: relative; color: #902bd2; }
+
+.auth-page .auth-info h1 span::after {
+    position: absolute;
+    right: -2%;
+    bottom: -11px;
+    left: 0;
+    height: 9px;
+    border-top: 3px solid #9d36e2;
+    border-radius: 50%;
+    content: "";
+    transform: rotate(-4deg);
+}
+
+.auth-page .auth-info > p {
+    position: relative;
+    z-index: 4;
+    max-width: 500px;
+    margin: 14px 0 0;
+    color: #514365;
+    font-size: clamp(16px, 1.2vw, 20px);
+    line-height: 1.5;
+}
+
+.auth-page .auth-journey-art {
+    position: absolute;
+    z-index: 0;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    /* Keep the source artwork's 4:3 coordinate plane at full hero height.
+       The scene can softly extend behind the glass panel instead of ending
+       as a small image tile halfway down the left column. */
+    width: var(--auth-art-width);
+    aspect-ratio: 1448 / 1080;
+    overflow: visible;
+    pointer-events: none;
+    background: none;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 2%, #000 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 10%, #000 99%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent 0%, #000 2%, #000 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 10%, #000 99%, transparent 100%);
+    mask-composite: intersect;
+}
+
+.auth-page .auth-journey-image {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: left center;
+}
+
+.auth-page .auth-journey-scene {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    aspect-ratio: 1448 / 1086;
+    transform: translateY(-50%);
+}
+
+.auth-page .journey-station-label {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    width: 10%;
+    height: 8%;
+    min-height: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: #7d2cb8;
+    font-size: clamp(19px, 1.65vw, 28px);
+    line-height: 1;
+    text-shadow: 0 1px 3px rgba(255, 255, 255, .9);
+    transform: translate(-50%, -50%);
+}
+
+.auth-page .journey-station-label small {
+    color: #32164f;
+    font-size: clamp(8px, .72vw, 12px);
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.auth-page .journey-station-label svg {
+    display: block;
+    width: clamp(17px, 1.35vw, 25px);
+    height: clamp(17px, 1.35vw, 25px);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 1px 2px rgba(255, 255, 255, .75));
+}
+
+.auth-page .station-requirements { left: 27.5%; top: 68.5%; }
+.auth-page .station-srs { left: 40.2%; top: 59.9%; width: 9.1%; height: 7.8%; }
+.auth-page .station-diagrams { left: 50.5%; top: 50.8%; width: 8.2%; height: 7.2%; }
+.auth-page .station-methodology { left: 59.5%; top: 42.4%; width: 7.6%; height: 7%; }
+.auth-page .station-sdlc { left: 68.9%; top: 35.9%; width: 7.2%; height: 6.7%; }
+
+.auth-page .auth-mountain-mascot { position: static; width: 100%; height: 100%; overflow: visible; }
+
+.auth-page .mascot-eye-white { fill: #fff9ff; }
+.auth-page .mascot-pupil { fill: #35115f; }
+.auth-page .mascot-eyelid { fill: #56218b; }
+.auth-page .mascot-brow { fill: none; stroke: #4b2470; stroke-width: 3; stroke-linecap: round; }
+.auth-page .mascot-smile { fill: none; stroke: #351957; stroke-width: 2.6; stroke-linecap: round; }
+.auth-visual.is-email-focused .mascot-pupil { translate: 2px -1px; }
+.auth-page .auth-visual.is-privacy-reacting .privacy-star .eye { transform: scaleY(.16); transform-box: fill-box; transform-origin: center; }
+
+.auth-page .privacy-demo {
+    position: absolute;
+    z-index: 4;
+    bottom: 15px;
+    display: flex;
+    width: auto;
+    min-height: 74px;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(8px, 1vw, 16px);
+    padding: 9px 14px 14px;
+    border: 1px solid rgba(255, 255, 255, .8);
+    border-radius: 18px;
+    background: rgba(255, 250, 255, .8);
+    box-shadow: 0 8px 22px #5c27771c;
+    backdrop-filter: blur(8px);
+}
+
+/* Sign Up positions this card directly with opposing insets so its width
+   stays fixed while it moves toward the flower. */
+.signup-page .privacy-demo {
+    --signup-demo-shift: calc(125px / var(--signup-bg-fit-scale, 1));
+    left: calc(20% + var(--signup-demo-shift));
+    right: calc(40% - var(--signup-demo-shift));
+}
+
+.auth-page .privacy-demo > b { color: #9b36d0; font-size: 16px; }
+.auth-page .demo-state { display: flex; min-width: 0; flex: 1; flex-direction: column; align-items: center; gap: 5px; color: #342249; text-align: center; font-size: 10px; line-height: 1.2; }
+
+.auth-page .auth-form-container {
+    position: relative;
+    z-index: 6;
+    justify-self: center;
+    width: 100%;
+    max-width: 640px;
+    padding: clamp(28px, 3.8vw, 52px) clamp(28px, 4vw, 64px) !important;
+    border: 1px solid rgba(255, 255, 255, .9) !important;
+    border-radius: 32px !important;
+    background: rgba(255, 252, 255, .72) !important;
+    box-shadow: 0 22px 70px rgba(72, 34, 105, .15), inset 0 1px 0 #fff !important;
+    backdrop-filter: blur(16px);
+}
+
+.auth-page .auth-form-container::before { content: none !important; }
+.auth-page .auth-tabs { display: flex; width: 100%; max-width: 360px; height: 46px; margin: 0 auto 28px; padding: 4px; border-radius: 999px; background: rgba(236, 222, 247, .8); }
+.auth-page .auth-tabs a { display: grid; flex: 1; place-items: center; border-radius: 999px; color: #34214a; font-size: 15px; font-weight: 750; text-decoration: none; }
+.auth-page .auth-tabs a.active { color: #fff; background: linear-gradient(105deg, #ba55ef, #8b30d0 70%, #7425c0); box-shadow: 0 3px 10px #8a2fc04a; }
+.auth-page .auth-heading { margin: 0 0 30px; text-align: center; }
+.auth-page .auth-heading h2 { margin: 0; color: #392150; font-size: clamp(30px, 2.5vw, 40px); font-weight: 800; line-height: 1.15; letter-spacing: -.035em; }
+.auth-page .auth-heading h2::after { display: inline-block; width: 10px; height: 12px; margin-left: 8px; border-right: 3px solid #a632e0; border-bottom: 3px solid #a632e0; border-radius: 0 0 7px; content: ""; transform: rotate(-28deg) translateY(-8px); }
+.auth-page .auth-heading p { margin: 9px 0 0; color: #695876; font-size: 16px; line-height: 1.45; }
+.auth-page .auth-form-container form { margin: 0; }
+.auth-page .auth-form-container .form-group { position: relative; min-width: 0; margin: 0 0 16px; }
+.auth-page .auth-form-container .form-group > label:not([for="terms"]) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+.auth-page .auth-form-container .form-group input { box-sizing: border-box; width: 100%; min-height: 58px; padding: 14px 18px; border: 1px solid rgba(226, 209, 239, .92); border-radius: 15px; background-color: rgba(255, 255, 255, .82); color: #382449; font-size: 15px; line-height: 1.35; box-shadow: 0 2px 7px rgba(74, 39, 99, .04); }
+.auth-page .auth-form-container .form-group input::placeholder { color: #8d7f98; opacity: 1; }
+.auth-page #email { padding-left: 48px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b466d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='m4 7 8 6 8-6'/%3E%3C/svg%3E"); background-position: 16px center; background-size: 20px; background-repeat: no-repeat; }
+.auth-page #password, .auth-page #confirmPassword { padding-left: 48px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b466d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='10' width='16' height='11' rx='2'/%3E%3Cpath d='M8 10V7a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E"); background-position: 16px center; background-size: 19px; background-repeat: no-repeat; }
+.auth-page .password-wrapper { position: relative; }
+.auth-page .password-wrapper input { padding-right: 56px !important; }
+.auth-page .password-toggle { position: absolute; top: 50%; right: 12px; display: grid; width: 36px; height: 36px; padding: 7px; place-items: center; transform: translateY(-50%); border: 0; border-radius: 9px; background: transparent; color: #49345d; cursor: pointer; }
+.auth-page .password-toggle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.auth-page .password-toggle[aria-pressed="true"] .eye-slash { display: none; }
+.auth-page .auth-options { display: flex; justify-content: space-between; align-items: center; margin: 12px 2px 18px; font-size: 14px; }
+.auth-page .remember-option { display: flex; align-items: center; gap: 9px; }
+.auth-page .remember-option input { width: 18px; height: 18px; margin: 0; accent-color: #922ed1; }
+.auth-page .forgot-password { color: #7c28b6; font-size: 14px; text-decoration: none; }
+.auth-page .auth-submit { display: flex; width: 100%; min-height: 58px; align-items: center; justify-content: center; gap: 12px; margin: 0; border: 0; border-radius: 999px; color: #fff; background: linear-gradient(105deg, #bd4ee8, #8b2ed1 65%, #6f20ba); box-shadow: 0 5px 12px #8c34c344; font-size: 17px; font-weight: 750; cursor: pointer; }
+.auth-page .auth-submit span { font-size: 22px; font-weight: 400; line-height: 1; }
+.auth-page .auth-submit:disabled { opacity: .7; }
+.auth-page .auth-feedback, .auth-page .field-feedback { font-size: 13px; }
+.auth-page .password-strength { margin: -5px 0 14px; color: #776585; font-size: 12px; }
+.auth-page .password-strength-track { height: 5px; margin-top: 5px; border-radius: 5px; background: #e6d7ef; }
+.auth-page .password-strength-track span { display: block; height: 100%; border-radius: inherit; background: #a346d3; transition: width .2s ease; }
+.auth-page .terms-group { display: grid; grid-template-columns: 20px 1fr; align-items: center; gap: 6px; }
+.auth-page .terms-group input { width: 18px !important; min-height: 18px !important; padding: 0 !important; }
+.auth-page .terms-group label { position: static !important; width: auto !important; height: auto !important; overflow: visible !important; clip: auto !important; clip-path: none !important; color: #59496a !important; font-size: 14px !important; }
+.auth-page .signup-success { margin-bottom: 12px; font-size: 14px; }
+.auth-page .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+
+@keyframes privacy-star-float { 0%, 100% { transform: translateY(1px) scale(.92); } 50% { transform: translateY(-4px) scale(1.05); } }
+
+@media (max-width: 980px) {
+    .auth-page .auth-container { grid-template-columns: minmax(0, 1fr) minmax(360px, .92fr) !important; gap: 24px; padding-right: 38px; padding-left: 38px; }
+    .auth-page .auth-info { --auth-art-width: calc(100vw - 76px); --auth-art-height: 100%; --auth-art-gutter: 38px; }
+    .auth-page .auth-journey-art { left: 0; width: calc(100vw - 76px); height: 100%; aspect-ratio: auto; }
+    .auth-page .auth-brand .intellise-logo { width: 170px; }
+    .auth-page .auth-label { font-size: 12px !important; }
+    .auth-page .auth-info h1 { font-size: clamp(36px, 4.6vw, 48px); }
+    .auth-page .auth-form-container { padding: 30px 32px !important; }
+    .auth-page .privacy-demo { min-height: 68px; gap: clamp(4px, .7vw, 8px); padding: 7px 9px 14px; }
+    .signup-page .privacy-demo {
+        --signup-demo-shift: calc(125px / var(--signup-bg-fit-scale, 1));
+        left: calc(8% + var(--signup-demo-shift));
+        right: calc(54% - var(--signup-demo-shift));
+    }
+    .auth-page .demo-state { gap: 4px; font-size: 9px; }
+}
+
+@media (max-width: 760px) {
+    .auth-page .auth-container { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto auto; gap: 16px; min-height: 100vh; padding: 14px 18px 24px; }
+    .auth-page .auth-info { align-self: stretch; height: auto; min-height: 490px; padding: 12px 4px 0 !important; }
+    .auth-page .auth-brand .intellise-logo { width: 146px; }
+    .auth-page .auth-label-row { gap: 6px; margin: 32px 0 12px; }
+    .auth-page .privacy-star { width: 34px; height: 34px; }
+    .auth-page .auth-label { padding: 6px 10px !important; font-size: 10px !important; }
+    .auth-page .auth-info h1 { font-size: clamp(34px, 8vw, 44px); }
+    .auth-page .auth-info > p { max-width: 330px; margin-top: 12px; font-size: 15px; }
+    .auth-page .auth-journey-art { top: auto; bottom: 0; left: -4vw; width: min(100vw, 133.34vh); height: auto; aspect-ratio: 1448 / 1080; -webkit-mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 99%, transparent 100%); mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 99%, transparent 100%); }
+    .auth-page .auth-mascot-slot { top: 12%; left: 58%; width: 10%; height: 15%; }
+    .auth-page .journey-station-label { font-size: clamp(15px, 4vw, 20px); }
+    .auth-page .journey-station-label { gap: 1px; }
+    .auth-page .journey-station-label svg { width: clamp(6px, 2vw, 12px); height: clamp(6px, 2vw, 12px); }
+    .auth-page .journey-station-label small { font-size: clamp(4px, 1.4vw, 7px); line-height: 1; }
+    .auth-page .station-methodology small { font-size: clamp(3.6px, 1.15vw, 5.8px); }
+    .auth-page .privacy-demo { bottom: 46px; min-height: 60px; gap: 5px; padding: 6px 8px 14px; border-radius: 13px; }
+    .signup-page .privacy-demo {
+        --signup-demo-shift: clamp(84px, calc(19.4vw + 2.2px), 125px);
+        left: calc(12% + var(--signup-demo-shift));
+        right: calc(24% - var(--signup-demo-shift));
+    }
+    .auth-page .demo-state { gap: 3px; font-size: 8px; }
+    .auth-page .auth-form-container { width: min(100%, 560px); padding: 24px 24px 28px !important; border-radius: 26px !important; }
+    .auth-page .auth-tabs { height: 42px; margin-bottom: 22px; }
+    .auth-page .auth-heading { margin-bottom: 22px; }
+    .auth-page .auth-heading h2 { font-size: clamp(26px, 7vw, 34px); }
+}
+
+@media (max-width: 420px) {
+    .auth-page .auth-container { padding: 12px 14px 22px; }
+    .auth-page .auth-info { min-height: 440px; }
+    .auth-page .auth-label-row { margin-top: 26px; }
+    .auth-page .auth-info h1 { font-size: 34px; }
+    .auth-page .auth-info > p { font-size: 14px; }
+    .auth-page .auth-journey-art { left: -4.5vw; width: 100vw; }
+    .auth-page .privacy-demo { min-height: 56px; }
+    .signup-page .privacy-demo {
+        --signup-demo-shift: clamp(0px, calc(20vw - 14px), 64px);
+        left: calc(8% + var(--signup-demo-shift));
+        right: calc(20% - var(--signup-demo-shift));
+    }
+    .auth-page .demo-state { font-size: 7px; }
+    .auth-page .auth-form-container { padding: 22px 18px 24px !important; }
+    .auth-page .auth-options { font-size: 12px; }
+    .auth-page .forgot-password { font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-page *, .auth-page *::before, .auth-page *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* Login artwork reaches the viewport edge while its source image and scene
+   retain their existing size and coordinates inside the extended canvas. */
+body.auth-page.login-page {
+    background: url("/assets/images/mountain-bg.png") center / cover no-repeat fixed !important;
+}
+
+.login-page .auth-journey-art {
+    left: calc(-1 * var(--auth-art-gutter));
+    width: calc(var(--auth-art-width) + var(--auth-art-gutter));
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 10%, #000 99%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 10%, #000 99%, transparent 100%);
+}
+
+.login-page .auth-journey-scene {
+    left: var(--auth-art-gutter);
+    width: var(--auth-art-width);
+}
+
+.login-page .privacy-demo {
+    left: 48.2%;
+    right: 11.8%;
+}
+
+@media (max-width: 980px) {
+    .login-page .privacy-demo { left: 49.2%; right: 12.8%; }
+}
+
+@media (max-width: 760px) {
+    .login-page .privacy-demo { left: 33.4%; right: 2.6%; }
+}
+
+@media (max-width: 420px) {
+    .login-page .privacy-demo { left: 24.5%; right: 3.5%; }
+}
+
+/* The scene remains aligned with the existing content, so its image starts
+   after the left gutter. Fade that image into the page's mountain backdrop
+   at the image edge to avoid a hard join between the two background layers. */
+.login-page .auth-journey-image {
+    filter: brightness(.93) contrast(1.08) saturate(1.08);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    outline: 0;
+    background: transparent;
+    /* The two source illustrations have different crops and colors. Fade the
+       foreground art into the full-page backdrop along its real image edges,
+       while keeping the path and mountain sharp through the main scene. */
+    -webkit-mask-image:
+        linear-gradient(to right, transparent 0%, #000 10%, #000 82%, transparent 100%),
+        linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+        linear-gradient(to right, transparent 0%, #000 10%, #000 82%, transparent 100%),
+        linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+    mask-composite: intersect;
+}
+
+@media (max-width: 760px) {
+    body.auth-page.login-page { background-attachment: scroll !important; }
+
+    .login-page .auth-journey-art {
+        left: -4vw;
+        width: min(100vw, 133.34vh);
+        -webkit-mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 99%, transparent 100%);
+        mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 99%, transparent 100%);
+    }
+
+    .login-page .auth-journey-scene {
+        left: 0;
+        width: 100%;
+    }
+}
+
+@media (max-width: 420px) {
+    .login-page .auth-journey-art { left: -4.5vw; width: 100vw; }
+}
+
+/* Fit the desktop Login composition to short viewports as one proportionally
+   scaled grid. The form's intrinsic content height and the full-height visual
+   column otherwise force the grid row beyond the viewport at 590px tall. */
+@media (min-width: 761px) {
+    html:has(body.auth-page.login-page) { scrollbar-gutter: stable; }
+
+    body.auth-page.login-page {
+        height: 100svh;
+        min-height: 100svh;
+        overflow-y: hidden;
+    }
+
+    .login-page .auth-main {
+        height: 100svh;
+        min-height: 100svh;
+        place-items: center;
+    }
+
+    .login-page .auth-container {
+        --login-fit-scale: clamp(.62, calc(100svh / 665px), .9);
+        grid-template-rows: minmax(0, 1fr);
+        width: 100%;
+        height: 100svh;
+        min-height: 0;
+        align-self: center;
+        justify-self: center;
+        zoom: var(--login-fit-scale);
+    }
+
+    .login-page .auth-info {
+        height: 100%;
+        min-height: 0;
+    }
+}
+
+/* Sign Up reuses the working Login background stack: the same page backdrop,
+   full-bleed journey canvas, image treatment, and responsive edge masks. */
+body.auth-page.signup-page {
+    background: url("/assets/images/mountain-bg.png") center / cover no-repeat fixed !important;
+}
+
+.signup-page .auth-journey-art {
+    left: calc(-1 * var(--auth-art-gutter));
+    width: calc(var(--auth-art-width) + var(--auth-art-gutter));
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 10%, #000 99%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 10%, #000 99%, transparent 100%);
+}
+
+.signup-page .auth-journey-scene {
+    left: var(--auth-art-gutter);
+    width: var(--auth-art-width);
+}
+
+.signup-page .auth-journey-image {
+    filter: brightness(.93) contrast(1.08) saturate(1.08);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    outline: 0;
+    background: transparent;
+    -webkit-mask-image:
+        linear-gradient(to right, transparent 0%, #000 10%, #000 82%, transparent 100%),
+        linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+        linear-gradient(to right, transparent 0%, #000 10%, #000 82%, transparent 100%),
+        linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+    mask-composite: intersect;
+}
+
+/* The source illustration is a flattened image. This SVG follows its painted
+   trail in the source image's 1448 × 1086 coordinate plane, so it inherits the
+   same scene scaling and responsive crop without touching the artwork. */
+.signup-page .journey-light-overlay {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    --journey-progress: 0;
+}
+.signup-page .journey-progress-path {
+    fill: none;
+    stroke: url(#journeyLightGradient);
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 100 100;
+    stroke-dashoffset: calc(100 - var(--journey-progress));
+    filter: url(#journeyLightGlow);
+    transition: stroke-dashoffset 700ms cubic-bezier(.2,.75,.25,1);
+}
+.signup-page .auth-visual.journey-success .journey-progress-path {
+    transition-duration: 1.7s;
+}
+.signup-page .summit-peak-glow {
+    fill: url(#summitGoldGlow);
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+.signup-page .auth-visual.journey-success .journey-light-overlay { --journey-progress: 100 !important; }
+.signup-page .auth-visual.journey-success .summit-peak-glow {
+    animation: summit-gold-arrive 1.3s ease-out 1.15s both, summit-gold-breathe 2.8s ease-in-out 2.45s infinite;
+}
+.signup-page .auth-visual.journey-success .auth-journey-art { filter: none !important; animation: none !important; }
+.signup-page .summit-celebration {
+    position: absolute;
+    z-index: 3;
+    top: 13.4%;
+    left: 61.45%;
+    display: flex;
+    width: clamp(140px, 25%, 228px);
+    align-items: flex-end;
+    gap: 5px;
+    transform: rotate(-7deg);
+    transform-origin: 8px 100%;
+    pointer-events: none;
+}
+.signup-page .summit-celebration[hidden] { display: none; }
+.signup-page .summit-flag-art {
+    display: block;
+    width: 31px;
+    height: 48px;
+    flex: 0 0 auto;
+    overflow: visible;
+    transform: scaleY(.12) rotate(-9deg);
+    transform-origin: 8px 100%;
+}
+.signup-page .summit-flag-pole {
+    fill: none;
+    stroke: #805025;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+}
+.signup-page .summit-flag-cloth {
+    fill: #8e34c9;
+    stroke: #f4d78f;
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+    transform-box: fill-box;
+    transform-origin: 0 10%;
+}
+.signup-page .summit-message {
+    display: block;
+    margin-bottom: 9px;
+    translate: 46px -30px;
+    padding: 6px 10px;
+    border: 1px solid rgba(255, 225, 154, .9);
+    border-radius: 999px;
+    background: rgba(255, 247, 218, .94);
+    box-shadow: 0 0 12px rgba(255, 196, 74, .55), 0 4px 12px rgba(76, 38, 97, .2);
+    color: #593678;
+    font-size: clamp(9px, .85vw, 12px);
+    font-weight: 750;
+    line-height: 1.1;
+    white-space: nowrap;
+    opacity: 0;
+}
+.signup-page .auth-visual.journey-success .summit-celebration.is-visible { animation: summit-flag-plant .68s cubic-bezier(.2,.78,.28,1) both; }
+.signup-page .auth-visual.journey-success .summit-celebration.is-visible .summit-flag-art { animation: summit-flag-unfurl .62s cubic-bezier(.2,.78,.28,1) both, summit-flag-wave 2.6s ease-in-out .8s infinite; }
+.signup-page .auth-visual.journey-success .summit-celebration.is-visible .summit-flag-cloth { animation: summit-cloth-wave 2.2s ease-in-out .85s infinite; }
+.signup-page .auth-visual.journey-success .summit-celebration.is-visible .summit-message { animation: summit-message-in .55s ease-out .22s both; }
+.signup-page .auth-visual[data-journey-strength="1"] .journey-light-overlay { --journey-progress: 18; }
+.signup-page .auth-visual[data-journey-strength="2"] .journey-light-overlay { --journey-progress: 42; }
+.signup-page .auth-visual[data-journey-strength="3"] .journey-light-overlay { --journey-progress: 66; }
+.signup-page .auth-visual[data-journey-strength="4"] .journey-light-overlay { --journey-progress: 84; }
+.signup-page .auth-visual[data-journey-strength="5"] .journey-light-overlay { --journey-progress: 100; }
+.signup-page .journey-station-label {
+    transition: filter 500ms ease;
+}
+.signup-page .journey-station-label::before {
+    position: absolute;
+    z-index: -1;
+    top: 8%;
+    left: -42%;
+    width: 184%;
+    height: 180%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(197, 94, 255, .48) 0%, rgba(177, 72, 242, .3) 38%, rgba(162, 61, 225, .12) 60%, transparent 76%);
+    content: "";
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 500ms ease;
+}
+.signup-page .auth-visual[data-journey-strength="2"] .station-requirements,
+.signup-page .auth-visual[data-journey-strength="3"] .station-requirements,
+.signup-page .auth-visual[data-journey-strength="3"] .station-srs,
+.signup-page .auth-visual[data-journey-strength="4"] .station-requirements,
+.signup-page .auth-visual[data-journey-strength="4"] .station-srs,
+.signup-page .auth-visual[data-journey-strength="3"] .station-diagrams,
+.signup-page .auth-visual[data-journey-strength="4"] .station-diagrams,
+.signup-page .auth-visual[data-journey-strength="4"] .station-methodology,
+.signup-page .auth-visual[data-journey-strength="5"] .journey-station-label {
+    filter: drop-shadow(0 0 5px rgba(226, 154, 255, .8)) drop-shadow(0 0 11px rgba(159, 67, 222, .55));
+}
+.signup-page .auth-visual[data-journey-strength="2"] .station-requirements::before,
+.signup-page .auth-visual[data-journey-strength="3"] .station-requirements::before,
+.signup-page .auth-visual[data-journey-strength="3"] .station-srs::before,
+.signup-page .auth-visual[data-journey-strength="3"] .station-diagrams::before,
+.signup-page .auth-visual[data-journey-strength="4"] .station-requirements::before,
+.signup-page .auth-visual[data-journey-strength="4"] .station-srs::before,
+.signup-page .auth-visual[data-journey-strength="4"] .station-diagrams::before,
+.signup-page .auth-visual[data-journey-strength="4"] .station-methodology::before,
+.signup-page .auth-visual[data-journey-strength="5"] .journey-station-label::before { opacity: 1; }
+@keyframes summit-gold-arrive {
+    from { opacity: 0; transform: scale(.55); }
+    68% { opacity: .95; transform: scale(1.12); }
+    to { opacity: .72; transform: scale(1); }
+}
+@keyframes summit-gold-breathe {
+    0%, 100% { opacity: .72; transform: scale(1); }
+    50% { opacity: .92; transform: scale(1.08); }
+}
+@keyframes summit-flag-plant {
+    from { opacity: 0; transform: rotate(-17deg) translateY(14px); }
+    to { opacity: 1; transform: rotate(-7deg) translateY(0); }
+}
+@keyframes summit-flag-unfurl {
+    from { transform: scaleY(.12) rotate(-9deg); }
+    to { transform: scaleY(1) rotate(0); }
+}
+@keyframes summit-flag-wave {
+    0%, 100% { transform: rotate(0); }
+    50% { transform: rotate(2deg); }
+}
+@keyframes summit-cloth-wave {
+    0%, 100% { transform: skewY(0); }
+    50% { transform: skewY(3deg); }
+}
+@keyframes summit-message-in {
+    from { opacity: 0; transform: translateY(5px) scale(.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .signup-page .journey-light-overlay path,
+    .signup-page .journey-station-label,
+    .signup-page .journey-station-label::before,
+    .signup-page .summit-peak-glow,
+    .signup-page .summit-celebration,
+    .signup-page .summit-flag-art,
+    .signup-page .summit-flag-cloth,
+    .signup-page .summit-message { transition: none; animation: none !important; }
+}
+
+@media (min-width: 761px) {
+    /* Match Login's short-viewport fit on the artwork layer alone, keeping
+       the taller Sign Up card at its existing size and scroll behavior. */
+    .signup-page .auth-journey-art {
+        --signup-bg-fit-scale: clamp(.62, calc(100svh / 665px), .9);
+        position: fixed;
+        top: calc(100svh * (1 - var(--signup-bg-fit-scale)) / var(--signup-bg-fit-scale) / 2);
+        bottom: auto;
+        left: 0;
+        zoom: var(--signup-bg-fit-scale);
+    }
+}
+
+@media (max-width: 760px) {
+    body.auth-page.signup-page { background-attachment: scroll !important; }
+
+    .signup-page .auth-journey-art {
+        left: -4vw;
+        width: min(100vw, 133.34vh);
+        -webkit-mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 99%, transparent 100%);
+        mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 99%, transparent 100%);
+    }
+
+    .signup-page .auth-journey-scene {
+        left: 0;
+        width: 100%;
+    }
+}
+
+@media (max-width: 420px) {
+    .signup-page .auth-journey-art { left: -4.5vw; width: 100vw; }
+}

@@ -19,11 +19,16 @@ class UpstreamError(Exception):
         (UpstreamError(429), 429, "AI_RATE_LIMITED"),
         (UpstreamError("RESOURCE_EXHAUSTED"), 429, "AI_RATE_LIMITED"),
         (TimeoutError("sensitive timeout"), 504, "AI_TIMEOUT"),
+        (UpstreamError(401), 502, "AI_AUTHENTICATION_FAILED"),
+        (UpstreamError(403), 502, "AI_AUTHENTICATION_FAILED"),
+        (UpstreamError(404), 502, "AI_MODEL_UNAVAILABLE"),
+        (UpstreamError(400), 502, "AI_INVALID_RESPONSE"),
+        (UpstreamError(422), 502, "AI_INVALID_RESPONSE"),
         (UpstreamError(504), 504, "AI_TIMEOUT"),
         (UpstreamError("DEADLINE_EXCEEDED"), 504, "AI_TIMEOUT"),
         (UpstreamError(503), 503, "AI_UNAVAILABLE"),
         (UpstreamError("UNAVAILABLE"), 503, "AI_UNAVAILABLE"),
-        (ValueError("sensitive internal error"), 500, "AI_GENERATION_FAILED"),
+        (ValueError("sensitive internal error"), 502, "AI_INVALID_RESPONSE"),
     ],
 )
 def test_error_response_classification(error, expected_status, expected_code):
