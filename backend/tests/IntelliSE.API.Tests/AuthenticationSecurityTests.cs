@@ -11,6 +11,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using IntelliSE.Infrastructure.Persistence;
+using IntelliSE.Infrastructure.Services;
+using IntelliSE.Infrastructure.Security;
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using Xunit;
 
@@ -149,6 +153,22 @@ public sealed class AuthenticationSecurityTests
     }
 
     [Fact]
+    public void Account_deletion_routes_require_the_expected_authorization_and_share_transactional_service()
+    {
+        var selfDelete = typeof(AuthController).GetMethod(nameof(AuthController.DeleteMyAccount))!;
+        var adminDelete = typeof(AdminUsersController).GetMethod(nameof(AdminUsersController.DeleteUser))!;
+        var deletionService = ReadRepositorySource("backend/src/IntelliSE.Infrastructure/Services/AccountDeletionService.cs");
+
+        Assert.NotNull(selfDelete.GetCustomAttribute<HttpDeleteAttribute>());
+        Assert.NotNull(selfDelete.GetCustomAttribute<AuthorizeAttribute>());
+        Assert.Equal("{id:int}", adminDelete.GetCustomAttribute<HttpDeleteAttribute>()?.Template);
+        Assert.Equal("Admin", typeof(AdminUsersController).GetCustomAttribute<AuthorizeAttribute>()?.Roles);
+        Assert.Contains("IsolationLevel.Serializable", deletionService);
+        Assert.Contains("LastAdministrator", deletionService);
+        Assert.Contains("db.Projects.RemoveRange(projects)", deletionService);
+    }
+
+    [Fact]
     public void Repeated_auth_requests_have_no_application_rate_limit_that_can_return_429()
     {
         var program = ReadRepositorySource("backend/src/IntelliSE.API/Program.cs");
@@ -176,7 +196,10 @@ public sealed class AuthenticationSecurityTests
         var context = new DefaultHttpContext();
         context.Request.Scheme = "https";
         context.Request.Host = new HostString("localhost");
-        var controller = new AuthController(service, antiforgery)
+        var db = new IntelliSEDbContext(new DbContextOptionsBuilder<IntelliSEDbContext>()
+            .UseSqlServer("Server=localhost;Database=IntelliSETests;Trusted_Connection=True;TrustServerCertificate=True")
+            .Options);
+        var controller = new AuthController(service, antiforgery, db, new PasswordHasherService(), new AccountDeletionService(db))
         {
             ControllerContext = new ControllerContext { HttpContext = context }
         };

@@ -92,12 +92,12 @@
         </section>
 
         <section class="admin-danger-zone">
-            <h2>Delete Account</h2>
+            <h2>Danger Zone</h2>
 
-            <p>Permanently delete your account and all associated projects and data.</p>
+            <p>Deleting your account permanently removes your projects and associated requirements, SRS documents, diagrams, methodology, SDLC, versions, and related records. This cannot be undone.</p>
 
             <button id="deleteAccountButton" class="admin-danger-button">
-                Delete Account
+                Delete My Account
             </button>
         </section>
 
@@ -106,7 +106,7 @@
     <dialog id="deleteDialog" class="admin-dialog">
 
         <h2>Delete Your Account?</h2>
-        <p>This action is permanent and cannot be undone.</p>
+        <p>This permanently deletes your account and all exclusively owned project data. This action cannot be undone.</p>
 
         <form id="deleteForm">
 
@@ -125,7 +125,7 @@
                     Cancel
                 </button>
 
-                <button type="submit" class="admin-danger-button">
+                <button type="submit" id="deleteSubmit" class="admin-danger-button">
                     Delete Permanently
                 </button>
 
@@ -145,7 +145,7 @@
     <script src="/shared/guards/auth-guard.js"></script>
     <script src="/shared/guards/admin-guard.js"></script>
     <script src="/shared/app.js"></script>
-    <script src="/pages/account/account-settings.js"></script>
+    <script src="/pages/account/account-settings.js?v=account-deletion-1"></script>
 
 </body>
 </html>

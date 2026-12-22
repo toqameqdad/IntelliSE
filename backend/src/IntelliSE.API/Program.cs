@@ -14,6 +14,7 @@ using System.Security.Claims;
 using System.Text;
 using IntelliSE.API.Controllers;
 using IntelliSE.API.Configuration;
+using IntelliSE.Infrastructure.Services;
 
 
 
@@ -71,6 +72,7 @@ builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProjectRepository, ProjectRepository>();
 builder.Services.AddScoped<IProjectService, ProjectService>();
+builder.Services.AddScoped<AccountDeletionService>();
 builder.Services.AddHttpClient("IntelliSE.AI", client => client.Timeout = TimeSpan.FromSeconds(270));
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -120,6 +122,14 @@ builder.Services
             {
                 context.Token = context.Request.Cookies[AuthController.AuthCookieName];
                 return Task.CompletedTask;
+            },
+            OnTokenValidated = async context =>
+            {
+                var id = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!int.TryParse(id, out var userId)) { context.Fail("Account no longer exists."); return; }
+                var db = context.HttpContext.RequestServices.GetRequiredService<IntelliSEDbContext>();
+                if (!await db.Users.AsNoTracking().AnyAsync(user => user.Id == userId, context.HttpContext.RequestAborted))
+                    context.Fail("Account no longer exists.");
             }
         };
     });

@@ -4,6 +4,8 @@ using IntelliSE.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
+using IntelliSE.Infrastructure.Services;
 
 namespace IntelliSE.API.Controllers;
 
@@ -13,10 +15,12 @@ namespace IntelliSE.API.Controllers;
 public sealed class AdminUsersController : ControllerBase
 {
     private readonly IntelliSEDbContext _dbContext;
+    private readonly AccountDeletionService _accountDeletion;
 
-    public AdminUsersController(IntelliSEDbContext dbContext)
+    public AdminUsersController(IntelliSEDbContext dbContext, AccountDeletionService accountDeletion)
     {
         _dbContext = dbContext;
+        _accountDeletion = accountDeletion;
     }
 
     [HttpGet]
@@ -64,5 +68,21 @@ public sealed class AdminUsersController : ControllerBase
             .SingleOrDefaultAsync(cancellationToken);
 
         return user is null ? NotFound() : Ok(user);
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> DeleteUser(int id, CancellationToken cancellationToken)
+    {
+        if (id < 1) return NotFound();
+        if (int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId) && currentUserId == id)
+            return Conflict(new { message = "Use account settings to delete your own account." });
+
+        var result = await _accountDeletion.DeleteAsync(id, cancellationToken);
+        return result switch
+        {
+            AccountDeletionResult.Deleted => NoContent(),
+            AccountDeletionResult.NotFound => NotFound(),
+            _ => Conflict(new { message = "The last administrator account cannot be deleted." })
+        };
     }
 }

@@ -237,9 +237,9 @@ test("admin pages load versioned navigation scripts and no legacy detail handler
     const dashboardScript = fs.readFileSync(path.join(root, "frontend/pages/admin/admin-dashboard.js"), "utf8");
     const sharedAppScript = fs.readFileSync(path.join(root, "frontend/shared/app.js"), "utf8");
 
-    assert.match(dashboardHtml, /src="\/shared\/utils\/routes\.js\?v=admin-user-id-1"/);
-    assert.match(dashboardHtml, /src="\/pages\/admin\/admin-dashboard\.js\?v=admin-user-id-1"/);
-    assert.match(dashboardHtml, /src="\/shared\/app\.js\?v=admin-user-id-1"/);
+    assert.match(dashboardHtml, /src="\/shared\/utils\/routes\.js\?v=account-deletion-1"/);
+    assert.match(dashboardHtml, /src="\/pages\/admin\/admin-dashboard\.js\?v=account-deletion-1"/);
+    assert.match(dashboardHtml, /src="\/shared\/app\.js\?v=account-deletion-1"/);
     assert.match(detailsHtml, /src="\/shared\/utils\/routes\.js\?v=admin-user-id-1"/);
     assert.match(detailsHtml, /src="\/pages\/admin\/admin-user-details\.js\?v=admin-user-id-1"/);
     assert.match(detailsHtml, /src="\/shared\/app\.js\?v=admin-user-id-1"/);

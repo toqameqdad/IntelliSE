@@ -218,7 +218,7 @@ namespace IntelliSE.Infrastructure.Migrations
                     b.Property<DateTime>("ApprovedAtUtc")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("ApprovedByUserId")
+                    b.Property<int?>("ApprovedByUserId")
                         .HasColumnType("int");
 
                     b.Property<int>("ProjectId")
@@ -290,7 +290,7 @@ namespace IntelliSE.Infrastructure.Migrations
                     b.Property<DateTime>("ApprovedAtUtc")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("ApprovedByUserId")
+                    b.Property<int?>("ApprovedByUserId")
                         .HasColumnType("int");
 
                     b.Property<string>("Content")
@@ -428,8 +428,7 @@ namespace IntelliSE.Infrastructure.Migrations
                     b.HasOne("IntelliSE.Domain.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("ApprovedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("IntelliSE.Domain.Entities.Project", "Project")
                         .WithMany("RequirementVersions")
@@ -456,8 +455,7 @@ namespace IntelliSE.Infrastructure.Migrations
                     b.HasOne("IntelliSE.Domain.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("ApprovedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("IntelliSE.Domain.Entities.SrsDocument", "Document")
                         .WithMany("Versions")

@@ -5,6 +5,9 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using IntelliSE.Infrastructure.Persistence;
+using IntelliSE.Infrastructure.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace IntelliSE.API.Controllers;
 
@@ -15,11 +18,17 @@ public class AuthController : ControllerBase
     public const string AuthCookieName = "IntelliSE.Auth";
     private readonly IAuthService _authService;
     private readonly IAntiforgery _antiforgery;
+    private readonly IntelliSEDbContext _db;
+    private readonly IPasswordHasher _passwordHasher;
+    private readonly AccountDeletionService _accountDeletion;
 
-    public AuthController(IAuthService authService, IAntiforgery antiforgery)
+    public AuthController(IAuthService authService, IAntiforgery antiforgery, IntelliSEDbContext db, IPasswordHasher passwordHasher, AccountDeletionService accountDeletion)
     {
         _authService = authService;
         _antiforgery = antiforgery;
+        _db = db;
+        _passwordHasher = passwordHasher;
+        _accountDeletion = accountDeletion;
     }
 
     [HttpGet("csrf")]
@@ -100,6 +109,24 @@ public class AuthController : ControllerBase
     [AllowAnonymous]
     public IActionResult Logout()
     {
+        Response.Cookies.Delete(AuthCookieName, CreateCookieOptions());
+        return NoContent();
+    }
+
+    [HttpDelete("me")]
+    [Authorize]
+    public async Task<IActionResult> DeleteMyAccount([FromBody] DeleteAccountRequestDto request, CancellationToken cancellationToken)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized();
+        var user = await _db.Users.SingleOrDefaultAsync(x => x.Id == userId, cancellationToken);
+        if (user is null) return Unauthorized();
+        if (!_passwordHasher.VerifyPassword(user, request.CurrentPassword))
+            return Unauthorized(new { message = "The current password is incorrect." });
+
+        var result = await _accountDeletion.DeleteAsync(userId, cancellationToken);
+        if (result == AccountDeletionResult.LastAdministrator)
+            return Conflict(new { message = "The last administrator account cannot be deleted." });
+        if (result != AccountDeletionResult.Deleted) return Unauthorized();
         Response.Cookies.Delete(AuthCookieName, CreateCookieOptions());
         return NoContent();
     }

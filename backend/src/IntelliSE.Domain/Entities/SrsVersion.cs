@@ -7,7 +7,7 @@ public sealed class SrsVersion
     public int VersionNumber { get; set; }
     public int RequirementsVersionNumber { get; set; }
     public string Content { get; set; } = string.Empty;
-    public int ApprovedByUserId { get; set; }
+    public int? ApprovedByUserId { get; set; }
     public DateTime ApprovedAtUtc { get; set; } = DateTime.UtcNow;
     public SrsDocument Document { get; set; } = null!;
 }

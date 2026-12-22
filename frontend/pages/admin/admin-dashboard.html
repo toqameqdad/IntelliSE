@@ -189,18 +189,29 @@
 
     </main>
 
+    <dialog id="adminDeleteDialog" class="admin-dialog" aria-labelledby="adminDeleteTitle">
+        <h2 id="adminDeleteTitle">Delete User Account?</h2>
+        <p id="adminDeleteIdentity"></p>
+        <p>This permanently deletes the account and its owned projects, requirements, SRS documents, diagrams, methodology, SDLC, versions, and associated records. This action cannot be undone.</p>
+        <p id="adminDeleteMessage" role="alert"></p>
+        <div class="admin-dialog-actions">
+            <button id="adminDeleteCancel" type="button" class="admin-secondary-button">Cancel</button>
+            <button id="adminDeleteConfirm" type="button" class="admin-danger-button">Delete Permanently</button>
+        </div>
+    </dialog>
+
     <footer class="admin-footer">
         <p>&copy; 2026 IntelliSE. All rights reserved.</p>
     </footer>
 
-    <script src="/shared/utils/routes.js?v=admin-user-id-1"></script>
+    <script src="/shared/utils/routes.js?v=account-deletion-1"></script>
     <script src="/shared/services/api-client.js"></script>
     <script src="/shared/services/auth-service.js"></script>
     <script src="/shared/components/feedback.js"></script>
     <script src="/shared/guards/auth-guard.js"></script>
     <script src="/shared/guards/admin-guard.js"></script>
-    <script src="/shared/app.js?v=admin-user-id-1"></script>
-    <script src="/pages/admin/admin-dashboard.js?v=admin-user-id-1"></script>
+    <script src="/shared/app.js?v=account-deletion-1"></script>
+    <script src="/pages/admin/admin-dashboard.js?v=account-deletion-1"></script>
 
 </body>
 </html>

@@ -22,7 +22,8 @@ window.IntelliSEReady.then(user => {
     };
 
     $("deleteAccountButton").onclick = () => {
-        $("deleteMessage").textContent = "Account deletion is not connected yet.";
+        $("deleteMessage").textContent = "";
+        $("deletePassword").value = "";
         $("deleteDialog").showModal();
     };
 
@@ -30,6 +31,24 @@ window.IntelliSEReady.then(user => {
 
     $("deleteForm").onsubmit = event => {
         event.preventDefault();
-        $("deleteMessage").textContent = "Account deletion is not connected yet.";
+        const submit = $("deleteSubmit");
+        if (submit.disabled) return;
+        submit.disabled = true;
+        submit.textContent = "Deleting…";
+        $("deleteMessage").textContent = "";
+        window.IntelliSEApi.request("/api/auth/me", {
+            method: "DELETE",
+            body: JSON.stringify({ currentPassword: $("deletePassword").value })
+        }).then(() => {
+            window.IntelliSEApi.invalidateCsrfToken();
+            window.IntelliSE.clearProfile();
+            location.replace(window.IntelliSERoutes.login);
+        }).catch(error => {
+            $("deleteMessage").textContent = error.status === 401
+                ? "The current password is incorrect. Please try again."
+                : error.message || "Unable to delete your account. Please try again.";
+            submit.disabled = false;
+            submit.textContent = "Delete Permanently";
+        });
     };
 });

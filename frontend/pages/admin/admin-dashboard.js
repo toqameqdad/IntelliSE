@@ -12,6 +12,8 @@ window.IntelliSERequireAdmin().then(async session => {
     const errorMessage = $("adminErrorMessage");
     const emptyState = $("adminEmptyState");
     let users = [];
+    let selectedForDeletion = null;
+    const deleteDialog = $("adminDeleteDialog");
 
     content.hidden = false;
 
@@ -46,7 +48,21 @@ window.IntelliSERequireAdmin().then(async session => {
             button.addEventListener("click", () => {
                 window.location.href = window.IntelliSERoutes.adminUserDetailsUrl(user.id);
             });
-            row.insertCell().appendChild(button);
+            const actions = row.insertCell();
+            actions.appendChild(button);
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.className = "admin-danger-button";
+            deleteButton.textContent = "Delete User";
+            deleteButton.addEventListener("click", () => {
+                selectedForDeletion = user;
+                $("adminDeleteIdentity").textContent = `${user.fullName} · ${user.email}`;
+                $("adminDeleteMessage").textContent = "";
+                $("adminDeleteConfirm").disabled = false;
+                $("adminDeleteConfirm").textContent = "Delete Permanently";
+                deleteDialog.showModal();
+            });
+            actions.appendChild(deleteButton);
         });
 
         $("adminUserCount").textContent = `${filtered.length} Users`;
@@ -59,6 +75,34 @@ window.IntelliSERequireAdmin().then(async session => {
 
     $("adminSearchInput").addEventListener("input", renderUsers);
     $("adminRoleFilter").addEventListener("change", renderUsers);
+    $("adminDeleteCancel").addEventListener("click", () => deleteDialog.close());
+    $("adminDeleteConfirm").addEventListener("click", async event => {
+        const button = event.currentTarget;
+        if (!selectedForDeletion || button.disabled) return;
+        button.disabled = true;
+        button.textContent = "Deleting…";
+        $("adminDeleteMessage").textContent = "";
+        try {
+            await window.IntelliSEApi.request(`/api/admin/users/${selectedForDeletion.id}`, { method: "DELETE" });
+            users = users.filter(user => user.id !== selectedForDeletion.id);
+            selectedForDeletion = null;
+            deleteDialog.close();
+            renderUsers();
+            try {
+                const refreshed = await window.IntelliSEApi.request("/api/admin/users");
+                if (Array.isArray(refreshed)) {
+                    users = refreshed;
+                    renderUsers();
+                }
+            } catch {
+                // The local list is already updated from the successful delete response.
+            }
+        } catch (error) {
+            $("adminDeleteMessage").textContent = error.message || "Unable to delete this account. Please try again.";
+            button.disabled = false;
+            button.textContent = "Delete Permanently";
+        }
+    });
 
     try {
         const response = await window.IntelliSEApi.request("/api/admin/users");
