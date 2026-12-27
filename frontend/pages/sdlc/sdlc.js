@@ -887,6 +887,27 @@ window.IntelliSEProjectContextReady.then(project => {
 
         const total = sdlcData.totalDurationWeeks;
 
+        const timeline = createElement("div", "sdlc-timeline-inner");
+        timeline.style.setProperty("--week-count", String(total));
+
+        const weekHeader = createElement("div", "sdlc-timeline-week-header");
+        weekHeader.appendChild(createElement("span", "sdlc-timeline-label", "Phase"));
+        const weekTrack = createElement("div", "sdlc-timeline-week-track");
+        const markerStep = Math.max(1, Math.ceil(total / 12));
+        for (let week = 1; week <= total; week += markerStep) {
+            const marker = createElement("span", "", `W${week}`);
+            marker.style.left = `${((week - 1) / total) * 100}%`;
+            weekTrack.appendChild(marker);
+        }
+        if (total > 1 && (total - 1) % markerStep !== 0) {
+            const marker = createElement("span", "", `W${total}`);
+            marker.style.left = "100%";
+            marker.style.transform = "translateX(-100%)";
+            weekTrack.appendChild(marker);
+        }
+        weekHeader.appendChild(weekTrack);
+        timeline.appendChild(weekHeader);
+
         let elapsed = 0;
 
         sdlcData.phases.forEach(phase => {
@@ -926,10 +947,12 @@ window.IntelliSEProjectContextReady.then(project => {
             track.append(bar, durationLabel);
             row.append(label, track);
 
-            container.appendChild(row);
+            timeline.appendChild(row);
 
             elapsed += duration;
         });
+
+        container.appendChild(timeline);
     }
 
     /* 11. Editable Phase Content */
@@ -1041,32 +1064,45 @@ window.IntelliSEProjectContextReady.then(project => {
     function renderPhases() {
         const container = $("sdlcPhasesContainer");
 
+        const expandedIndexes = new Set(
+            [...container.querySelectorAll(".sdlc-phase-card[open]")]
+                .map(card => Number(card.dataset.phaseIndex))
+        );
+        if (!container.children.length && sdlcData.phases.length) {
+            expandedIndexes.add(0);
+        }
+
         container.replaceChildren();
 
         sdlcData.phases.forEach((phase, index) => {
-            const card = createElement(
-                "article", "sdlc-phase-card"
+            const card = createElement("details", "sdlc-phase-card");
+            card.dataset.phaseIndex = String(index);
+            card.open = expandedIndexes.has(index);
+
+            const header = createElement("summary", "sdlc-phase-header");
+            const heading = createElement("span", "sdlc-phase-heading");
+            heading.append(
+                createElement("span", "sdlc-phase-number", String(index + 1)),
+                createElement("span", "sdlc-phase-name", phase.name)
             );
 
-            const header = createElement(
-                "div", "sdlc-phase-header"
-            );
+            const objectives = Array.isArray(phase.objectives)
+                ? phase.objectives.join(" · ")
+                : String(phase.objectives || "");
+            const summary = objectives.length > 140
+                ? `${objectives.slice(0, 137).trimEnd()}…`
+                : objectives;
 
             header.append(
-                createElement(
-                    "h3",
-                    "",
-                    `${index + 1}. ${phase.name}`
-                ),
-                createElement(
-                    "span",
-                    "sdlc-phase-duration",
-                    `${phase.estimatedDurationWeeks} Weeks`
-                )
+                heading,
+                createElement("span", "sdlc-phase-summary", summary || "Objectives to be defined"),
+                createElement("span", "sdlc-phase-duration", `${phase.estimatedDurationWeeks} weeks`),
+                createElement("span", "sdlc-phase-chevron", "⌄")
             );
 
-            card.append(
-                header,
+            const body = createElement("div", "sdlc-phase-body");
+
+            body.append(
 
                 createContentField(
                     index,
@@ -1089,6 +1125,7 @@ window.IntelliSEProjectContextReady.then(project => {
                 createDurationField(index)
             );
 
+            card.append(header, body);
             container.appendChild(card);
         });
     }

@@ -1,0 +1,20 @@
+.diagram-fixture-page { background: #f7f5fa; }
+.diagram-fixture-page .navbar { justify-content: space-between; }
+.diagram-fixture-page .navbar > span { color: #6f657a; font-size: 13px; font-weight: 600; }
+.diagram-fixture-page .fixture-heading { margin-bottom: 20px; }
+.diagram-fixture-page .fixture-heading h1 { margin-bottom: 8px; }
+.diagram-fixture-page .fixture-type-picker { padding: 24px; margin-bottom: 18px; }
+.diagram-fixture-page .fixture-type-picker h2 { margin: 0 0 8px; color: #30263a; }
+.diagram-fixture-page .fixture-type-picker p { margin: 0 0 18px; color: #6f657a; line-height: 1.5; }
+.diagram-fixture-page .fixture-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.diagram-fixture-page .fixture-links a { display: flex; min-height: 58px; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
+
+@media (max-width: 900px) {
+  .diagram-fixture-page .fixture-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 480px) {
+  .diagram-fixture-page .srs-container { padding-inline: 12px; }
+  .diagram-fixture-page .fixture-type-picker { padding: 16px; }
+  .diagram-fixture-page .fixture-links { grid-template-columns: 1fr; }
+}

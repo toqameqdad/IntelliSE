@@ -1,5 +1,13 @@
 window.IntelliSEProjectContextReady.then(project => {
-    if (!project) return;
+    if (!project) {
+        const loading = document.getElementById("workspaceLoadingSection");
+        const error = document.getElementById("workspaceErrorSection");
+        const message = document.getElementById("workspaceErrorMessage");
+        if (loading) loading.hidden = true;
+        if (error) error.hidden = false;
+        if (message) message.textContent = "Project context could not be loaded. Return to My Projects and open the project again.";
+        return;
+    }
     (function () {
     "use strict";
 
@@ -21,16 +29,18 @@ window.IntelliSEProjectContextReady.then(project => {
         {
             id: "requirements",
             title: "Requirements",
+            description: "Approved functional and non-functional requirements for this project.",
             approvalKey: `approvedRequirements_${projectId}`,
             historyKey: `requirementVersions_${projectId}`,
-            formats: ["pdf", "docx"]
+            formats: ["json"]
         },
         {
             id: "srs",
             title: "SRS Document",
+            description: "The approved software requirements specification.",
             approvalKey: `approvedSrs_${projectId}`,
             historyKey: `srsVersions_${projectId}`,
-            formats: ["pdf", "docx"]
+            formats: ["pdf", "docx", "json"]
         },
         ...[
             ["context", "Context Diagram"],
@@ -40,29 +50,33 @@ window.IntelliSEProjectContextReady.then(project => {
         ].map(([id, title]) => ({
             id,
             title,
+            description: `${title} approved for the current software requirements specification.`,
             approvalKey: `approvedDiagram_${projectId}_${id}`,
             historyKey: `diagramHistory_${projectId}_${id}`,
-            formats: ["pdf", "png"]
+            formats: ["pdf", "png", "json"]
         })),
         {
             id: "methodology",
             title: "Development Methodology",
+            description: "The approved development approach and project methodology details.",
             approvalKey: `approvedMethodology_${projectId}`,
             historyKey: `methodologyHistory_${projectId}`,
-            formats: []
+            formats: ["json"]
         },
         {
             id: "sdlc",
             title: "SDLC Plan",
+            description: "The approved development phases, schedule, activities, and deliverables.",
             approvalKey: `approvedSdlc_${projectId}`,
             historyKey: `sdlcHistory_${projectId}`,
-            formats: ["pdf", "docx"]
+            formats: ["json"]
         }
     ];
 
     let approvedOutputs = {};
     let currentOutput = "requirements";
     let diagramCounter = 0;
+    let isExporting = false;
 
     // 1. Helper Functions
 
@@ -390,6 +404,29 @@ window.IntelliSEProjectContextReady.then(project => {
         );
 
         if (!loadApprovedOutputs()) {
+            show("workspaceLoadingSection", false);
+            const missing = outputs.find(output =>
+                !getStoredData(output.approvalKey, null)
+            );
+            const next = missing || outputs[0];
+            const route = {
+                requirements: "/pages/requirements/requirements-analysis.html",
+                srs: "/pages/srs/srs.html",
+                context: "/pages/diagrams/diagrams.html",
+                useCase: "/pages/diagrams/diagrams.html",
+                activity: "/pages/diagrams/diagrams.html",
+                object: "/pages/diagrams/diagrams.html",
+                methodology: "/pages/methodology/methodology.html",
+                sdlc: "/pages/sdlc/sdlc.html"
+            };
+            const reason = missing
+                ? `Approved output data for ${missing.title} and the stages after it is not available to this workspace yet. Visit that stage to check its current approval state.`
+                : "The available approval records do not match the current project dependencies. Review Requirements and the affected workflow stages before releasing outputs.";
+            setText("workspaceLockedReason", reason);
+            $("workspaceNextStageLink").href = route[next.id] || window.IntelliSERoutes.dashboard;
+            $("workspaceNextStageLink").textContent = missing
+                ? `Continue to ${missing.title}`
+                : "Review Requirements";
             show("workspaceContent", false);
             show("workspaceLockedSection");
 
@@ -408,9 +445,13 @@ window.IntelliSEProjectContextReady.then(project => {
             ? new Date(approvedPlan.approvedAt).toLocaleDateString("en-US")
             : "—");
 
-        setText("workspaceApprovedCount", "8 / 8");
-        setText("workspaceProjectStatus", "Completed");
+        const approvedCount = Object.keys(approvedOutputs).length;
+        setText("workspaceApprovedCount", `${approvedCount} of ${outputs.length}`);
+        setText("workspaceApprovalStatus", approvedCount === outputs.length ? "All stages approved" : "Approval required");
+        setText("workspaceProjectStatus", approvedCount === outputs.length ? "Completed" : "In progress");
+        renderDeliverableCards();
 
+        show("workspaceLoadingSection", false);
         show("workspaceLockedSection", false);
         show("workspaceContent");
 
@@ -1126,25 +1167,166 @@ window.IntelliSEProjectContextReady.then(project => {
     }
 
     function updateExportButtons(output) {
+        const supported = new Set(output.formats);
         show(
             "workspaceExportPdfButton",
-            output.formats.includes("pdf")
+            supported.has("pdf")
         );
+        $("workspaceExportPdfButton").disabled = !supported.has("pdf");
 
         show(
             "workspaceExportDocxButton",
-            output.formats.includes("docx")
+            supported.has("docx")
         );
+        $("workspaceExportDocxButton").disabled = !supported.has("docx");
 
         show(
             "workspaceExportPngButton",
-            output.formats.includes("png")
+            supported.has("png")
         );
+        $("workspaceExportPngButton").disabled = !supported.has("png");
 
-        show(
-            "workspaceExportMessage",
-            output.formats.length > 0
-        );
+        const message = $("workspaceExportMessage");
+        message.textContent = output.formats.length
+            ? `Available formats for this output: ${output.formats.map(format => format.toUpperCase()).join(", ")}.`
+            : "No download formats are available for this output.";
+        message.hidden = false;
+    }
+
+    function safeFilename(value) {
+        return String(value || "Project")
+            .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-")
+            .replace(/[. ]+$/g, "") || "Project";
+    }
+
+    function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function downloadOutput(id, format, button = null) {
+        const output = getOutput(id);
+        const approval = approvedOutputs[id];
+        if (!output || !approval || !output.formats.includes(format) || isExporting) return;
+
+        isExporting = true;
+        if (button) {
+            button.disabled = true;
+            button.setAttribute("aria-busy", "true");
+        }
+        const status = $("workspaceExportMessage");
+        status.textContent = `Preparing ${format.toUpperCase()} download…`;
+        status.classList.remove("is-error", "is-success");
+
+        try {
+            const version = getCurrentVersion(output)?.version;
+            const projectName = safeFilename(selectedProject.projectName || selectedProject.name);
+            const versionLabel = version ? `-v${version}` : "";
+
+            if (format === "json") {
+                const blob = new Blob([JSON.stringify(approval, null, 2)], { type: "application/json;charset=utf-8" });
+                triggerDownload(blob, `${projectName}-${safeFilename(output.title)}${versionLabel}.json`);
+            } else if (id === "srs" && ["pdf", "docx"].includes(format)) {
+                const mime = format === "pdf"
+                    ? "application/pdf"
+                    : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+                const versionQuery = version ? `?versionNumber=${encodeURIComponent(version)}` : "";
+                const response = await fetch(`${window.IntelliSEApi.baseUrl}/api/projects/${encodeURIComponent(projectId)}/srs/export/${format}${versionQuery}`, {
+                    credentials: "include",
+                    headers: { Accept: mime }
+                });
+                if (!response.ok) throw new Error(`The approved SRS ${format.toUpperCase()} export is unavailable. Please try again.`);
+                if (!response.headers.get("content-type")?.includes(mime)) throw new Error("The export service returned an unexpected file type.");
+                const blob = await response.blob();
+                if (!blob.size) throw new Error("The export service returned an empty file.");
+                triggerDownload(blob, `${projectName}-SRS${versionLabel}.${format}`);
+            } else if (["context", "useCase", "activity", "object"].includes(id) && ["pdf", "png"].includes(format)) {
+                const staging = element("div", "workspace-export-staging");
+                document.body.appendChild(staging);
+                try {
+                    renderDiagram(staging, approval.data, id);
+                    const svg = staging.querySelector("svg");
+                    const exporter = window.IntelliSEDiagramExport;
+                    const blob = format === "png"
+                        ? await exporter.createPngBlob(svg)
+                        : await exporter.createPdfBlob(svg);
+                    exporter.download(blob, `${projectName}-${safeFilename(output.title)}${versionLabel}.${format}`);
+                } finally {
+                    staging.remove();
+                }
+            } else {
+                throw new Error(`The ${format.toUpperCase()} export is not supported for this output.`);
+            }
+
+            status.textContent = `${output.title} ${format.toUpperCase()} downloaded.`;
+            status.classList.add("is-success");
+            window.IntelliSEFeedback?.showToast(`${output.title} downloaded.`, "success");
+        } catch (error) {
+            console.error(error);
+            status.textContent = error.message || `Unable to download ${output.title}.`;
+            status.classList.add("is-error");
+            window.IntelliSEFeedback?.showToast(status.textContent, "error");
+        } finally {
+            isExporting = false;
+            if (button) {
+                button.disabled = false;
+                button.removeAttribute("aria-busy");
+            }
+        }
+    }
+
+    function renderDeliverableCards() {
+        const container = $("workspaceDeliverablesGrid");
+        container.replaceChildren();
+        const available = outputs.filter(output => approvedOutputs[output.id]);
+        setText("workspaceDeliverablesCount", `${available.length} available`);
+
+        available.forEach(output => {
+            const approval = approvedOutputs[output.id];
+            const version = getCurrentVersion(output);
+            const card = element("article", "workspace-deliverable-card");
+            const top = element("div", "workspace-deliverable-top");
+            top.append(
+                element("span", "workspace-deliverable-icon", output.id === "srs" ? "DOC" : output.id === "requirements" ? "REQ" : output.id === "sdlc" ? "PLAN" : output.id === "methodology" ? "METH" : "UML"),
+                element("span", "workspace-approved-badge", "Approved")
+            );
+
+            const heading = element("h3", "", output.title);
+            const description = element("p", "workspace-deliverable-description", output.description);
+            const metadata = element("div", "workspace-deliverable-meta");
+            const versionText = version?.version ? `Version ${version.version}` : "Version not recorded";
+            const approvedDate = version?.approvedAt ? formatDate(version.approvedAt) : "Approval date not recorded";
+            metadata.append(
+                element("span", "", versionText),
+                element("span", "", approvedDate),
+                element("span", "", `Formats ${output.formats.map(format => format.toUpperCase()).join(" · ")}`)
+            );
+
+            const actions = element("div", "workspace-deliverable-actions");
+            const viewButton = element("button", "workspace-secondary-button", "View details");
+            viewButton.type = "button";
+            viewButton.addEventListener("click", () => {
+                openOutput(output.id);
+                $("workspaceOutputTitle").scrollIntoView({ block: "start", behavior: "smooth" });
+            });
+            actions.appendChild(viewButton);
+
+            output.formats.forEach(format => {
+                const button = element("button", "workspace-download-format", `Download ${format.toUpperCase()}`);
+                button.type = "button";
+                button.addEventListener("click", () => downloadOutput(output.id, format, button));
+                actions.appendChild(button);
+            });
+
+            card.append(top, heading, description, metadata, actions);
+            container.appendChild(card);
+        });
     }
 
     function openOutput(id) {
@@ -1184,7 +1366,7 @@ window.IntelliSEProjectContextReady.then(project => {
         );
 
         setText(
-            "workspaceApprovalDate",
+            "workspaceCurrentOutputApprovalDate",
             formatDate(currentVersion?.approvedAt)
         );
 
@@ -1308,6 +1490,16 @@ window.IntelliSEProjectContextReady.then(project => {
                 "click", openVersionHistory
             );
 
+        $("workspaceExportPdfButton").addEventListener("click", event => {
+            downloadOutput(currentOutput, "pdf", event.currentTarget);
+        });
+        $("workspaceExportDocxButton").addEventListener("click", event => {
+            downloadOutput(currentOutput, "docx", event.currentTarget);
+        });
+        $("workspaceExportPngButton").addEventListener("click", event => {
+            downloadOutput(currentOutput, "png", event.currentTarget);
+        });
+
         $("closeWorkspaceHistoryButton")
             .addEventListener("click", () => {
                 $("workspaceVersionHistoryDialog")
@@ -1336,6 +1528,7 @@ window.IntelliSEProjectContextReady.then(project => {
         } catch (error) {
             console.error(error);
 
+            show("workspaceLoadingSection", false);
             show("workspaceContent", false);
             show("workspaceLockedSection", false);
             show("workspaceErrorSection");

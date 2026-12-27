@@ -5,6 +5,8 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "../..");
 const script = fs.readFileSync(path.join(root, "frontend/pages/diagrams/diagrams.js"), "utf8");
+const fixtures = fs.readFileSync(path.join(root, "frontend/shared/utils/diagram-fixtures.js"), "utf8");
+const fixturePage = fs.readFileSync(path.join(root, "frontend/pages/diagrams/diagram-fixtures.html"), "utf8");
 const controller = fs.readFileSync(path.join(root, "backend/src/IntelliSE.API/Controllers/DiagramsController.cs"), "utf8");
 
 test("diagram generation calls the authenticated project API for each AI diagram type", () => {
@@ -36,6 +38,22 @@ test("AI context output is converted into a single-system directional context di
     assert.match(script, /edge\.labels\.join\("; "\)/);
     assert.match(script, /source: flow\.source, target: flow\.target, label: flow\.label/);
     assert.match(script, /labelLines\.forEach/);
-    assert.match(script, /layout\.positionContextLabels\(data\)/);
-    assert.match(script, /setAttribute\("marker-end", `url\(#\$\{markerId\}\)`\)/);
+    assert.match(script, /layout\.positionContextLabels\(arranged\)/);
+    assert.match(script, /line\.setAttribute\("marker-end", `url\(#\$\{umlDependency/);
+});
+
+test("isolated browser fixtures use the production renderer without invoking generation or approval", () => {
+    for (const type of ["context", "useCase", "activity"]) {
+        assert.match(fixtures, new RegExp(`type === "${type}"`));
+    }
+    assert.match(fixtures, /student17 : Student/);
+    assert.match(script, /new URLSearchParams\(window\.location\.search\)\.get\("diagram-fixture"\)/);
+    assert.match(script, /Fixture data is not saved/);
+    assert.match(script, /Fixture changes are temporary/);
+    for (const type of ["context", "useCase", "activity", "object"]) assert.match(fixturePage, new RegExp(`diagram-fixture=${type}`));
+    assert.match(fixturePage, /editable=1/);
+    assert.doesNotMatch(fixturePage, /<script/);
+    const fixtureBranch = script.slice(script.indexOf("const fixtureType =")).split("    try {")[0];
+    assert.ok(fixtureBranch.length > 0);
+    assert.doesNotMatch(fixtureBranch, /saveDiagram\(\)|saveApprovedVersion\(\)|syncApprovedSrs\(\)/);
 });

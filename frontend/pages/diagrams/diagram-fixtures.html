@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagram Layout Fixtures | IntelliSE</title>
+    <link rel="stylesheet" href="/shared/styles/design-tokens.css">
+    <link rel="stylesheet" href="/shared/styles/app.css">
+    <link rel="stylesheet" href="/pages/diagrams/diagrams.css">
+    <link rel="stylesheet" href="/pages/diagrams/diagram-fixtures.css">
+</head>
+<body class="srs-page diagrams-page diagram-fixture-page">
+    <header><nav class="navbar"><a class="logo" href="/pages/dashboard/dashboard.html"><img class="intellise-logo" src="/assets/images/intellise-logo.svg" alt="IntelliSE"></a><span>Isolated diagram fixtures</span></nav></header>
+    <main class="srs-container">
+        <section class="srs-header fixture-heading">
+            <span class="section-label">VISUAL QA</span>
+            <h1>Diagram layout fixtures</h1>
+            <p>Open the production renderer with in-memory examples. Fixture edits remain temporary and never touch saved project diagrams.</p>
+        </section>
+        <section class="diagram-progress-section fixture-type-picker" aria-label="Choose fixture diagram">
+            <h2>Read-only previews</h2>
+            <p>Inspect the four diagram-specific layouts at the current viewport.</p>
+            <div class="fixture-links">
+                <a class="secondary-button" href="/pages/diagrams/diagrams.html?diagram-fixture=context">Context Diagram</a>
+                <a class="secondary-button" href="/pages/diagrams/diagrams.html?diagram-fixture=useCase">Use Case Diagram</a>
+                <a class="secondary-button" href="/pages/diagrams/diagrams.html?diagram-fixture=activity">Activity Diagram</a>
+                <a class="secondary-button" href="/pages/diagrams/diagrams.html?diagram-fixture=object">Object Diagram</a>
+            </div>
+        </section>
+        <section class="diagram-progress-section fixture-type-picker">
+            <h2>Interactive isolated previews</h2>
+            <p>These use the production editor and renderer. Add, edit, delete, zoom, pan, and export actions operate on in-memory fixture data only.</p>
+            <div class="fixture-links">
+                <a class="primary-button" href="/pages/diagrams/diagrams.html?diagram-fixture=context&amp;editable=1">Edit Context Fixture</a>
+                <a class="primary-button" href="/pages/diagrams/diagrams.html?diagram-fixture=useCase&amp;editable=1">Edit Use Case Fixture</a>
+                <a class="primary-button" href="/pages/diagrams/diagrams.html?diagram-fixture=activity&amp;editable=1">Edit Activity Fixture</a>
+                <a class="primary-button" href="/pages/diagrams/diagrams.html?diagram-fixture=object&amp;editable=1">Edit Object Fixture</a>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
