@@ -40,9 +40,8 @@ test("SRS offers Preview and Edit while keeping formatted rendering safe", () =>
     assert.match(html, /id="srsPreviewModeButton"[\s\S]*>Preview<\/button>/);
     assert.match(html, /id="srsEditModeButton"[\s\S]*>Edit<\/button>/);
     assert.match(html, /id="srsPreviewPanel"/);
-    assert.match(script, /function renderMarkdown\(markdown\)/);
-    assert.match(script, /function escapeHtml\(value\)/);
-    assert.match(script, /escapeHtml\(value\)/);
+    assert.match(script, /window\.IntelliSEMarkdown\.render\(markdown\)/);
+    assert.match(html, /shared\/utils\/markdown\.js/);
     assert.match(script, /renderPreview\(\);\s*setViewMode\("preview"\)/);
     assert.match(script, /state\.viewMode === "preview"/);
     assert.match(script, /\$\("srsEditModeButton"\)\.disabled = state\.approved/);

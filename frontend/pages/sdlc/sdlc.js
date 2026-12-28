@@ -1744,7 +1744,10 @@ window.IntelliSEProjectContextReady.then(project => {
             return;
         }
 
-        window.location.href = window.IntelliSERoutes.workspace;
+        window.location.href = window.IntelliSERoutes.projectUrl(
+            window.IntelliSERoutes.workspace,
+            projectId
+        );
     }
 
     function approveSdlc() {

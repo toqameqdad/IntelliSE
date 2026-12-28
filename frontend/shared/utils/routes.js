@@ -14,6 +14,10 @@ const routes = {
         const pageName = page.toLowerCase().replace(/\.html$/i, "");
         return ["requirements-analysis", "srs", "diagrams", "methodology", "sdlc"].includes(pageName);
     },
+    isWorkspacePage(pathname) {
+        const page = String(pathname ?? "").split("/").filter(Boolean).pop() || "";
+        return page.toLowerCase().replace(/\.html$/i, "") === "workspace";
+    },
     workspace: "/pages/workspace/workspace.html",
     account: "/pages/account/account-settings.html",
     adminDashboard: "/pages/admin/admin-dashboard.html",

@@ -141,6 +141,8 @@ const currentUserEmail = currentUser && currentUser.email
 /* 9. Protect Project Pages */
 
 const isWorkflowPage = window.IntelliSERoutes.isWorkflowPage(window.location.pathname);
+const isWorkspacePage = window.IntelliSERoutes.isWorkspacePage(window.location.pathname);
+const isProjectContextPage = isWorkflowPage || isWorkspacePage;
 
 // api-client.js validates the HttpOnly cookie against /api/auth/me.
 
@@ -258,7 +260,7 @@ async function refreshOwnedProjects() {
 // A workflow URL carries the selected ID so refreshes and copied links can
 // restore the same project. The authenticated API verifies ownership each time.
 const projectContextReady = (async () => {
-    if (!isWorkflowPage) return null;
+    if (!isProjectContextPage) return null;
     const authenticatedUser = await window.IntelliSEReady;
     if (!authenticatedUser) return null;
     const requestedId = new URLSearchParams(location.search).get("projectId");
@@ -274,6 +276,7 @@ const projectContextReady = (async () => {
         localStorage.setItem("selectedIntelliSEProject", JSON.stringify(project));
         return project;
     } catch (error) {
+        console.warn("Unable to resolve the requested project context.", error);
         return null;
     }
 })();

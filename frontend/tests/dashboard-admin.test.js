@@ -51,7 +51,8 @@ test("workflow initialization recognizes Cloudflare clean URLs and loads the req
 
     const app = fs.readFileSync(path.join(root, "frontend/shared/app.js"), "utf8");
     assert.match(app, /isWorkflowPage\(window\.location\.pathname\)/);
-    assert.match(app, /if \(!isWorkflowPage\) return null/);
+    assert.match(app, /if \(!isProjectContextPage\) return null/);
+    assert.match(app, /isWorkspacePage\(window\.location\.pathname\)/);
 });
 
 test("admin user detail URLs retain the database ID and validate it", () => {

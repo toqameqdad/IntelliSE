@@ -8,6 +8,22 @@ const root = path.resolve(__dirname, "..");
 const editor = fs.readFileSync(path.join(root, "pages/diagrams/diagrams.js"), "utf8");
 const html = fs.readFileSync(path.join(root, "pages/diagrams/diagrams.html"), "utf8");
 
+test("viewer viewBox helpers preserve center and cursor anchors while fitting the full diagram", () => {
+    const bounds = { x: -100, y: 40, width: 800, height: 400 };
+    const fit = zoom.getFitViewBox(bounds, 1000, 600, 12);
+    assert.ok(fit.x <= bounds.x && fit.y <= bounds.y);
+    assert.ok(fit.x + fit.width >= bounds.x + bounds.width);
+    assert.ok(fit.y + fit.height >= bounds.y + bounds.height);
+    const before = { x: 0, y: 0, width: 1000, height: 600 };
+    const anchored = zoom.zoomViewBox(before, 1.2, 0.2, 0.7);
+    assert.ok(Math.abs(before.x + before.width * 0.2 - anchored.x - anchored.width * 0.2) < 0.000001);
+    assert.ok(Math.abs(before.y + before.height * 0.7 - anchored.y - anchored.height * 0.7) < 0.000001);
+    const resized = zoom.getViewBoxForViewport(bounds, 1.6, 900, 520, { x: 220, y: 245 }, 12);
+    assert.ok(Math.abs(resized.centerX - 220) < 0.001);
+    assert.ok(Math.abs(resized.centerY - 245) < 0.001);
+    assert.equal(resized.width / zoom.getFitViewBox(bounds, 900, 520, 12).width, 1 / 1.6);
+});
+
 class ClickTarget {
     constructor() { this.listeners = new Map(); }
     addEventListener(type, listener) {

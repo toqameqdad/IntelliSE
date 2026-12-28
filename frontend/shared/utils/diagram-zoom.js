@@ -62,5 +62,49 @@
         return isLongVerticalActivity ? "width" : "all";
     }
 
-    return { bindControls, getViewportGeometry, getPreferredViewMode };
+    function getFitViewBox(bounds, width, height, padding = 0) {
+        const viewportWidth = Math.max(1, Number(width) || 1);
+        const viewportHeight = Math.max(1, Number(height) || 1);
+        const contentWidth = Math.max(1, Number(bounds.width) || 1) + padding * 2;
+        const contentHeight = Math.max(1, Number(bounds.height) || 1) + padding * 2;
+        const aspect = viewportWidth / viewportHeight;
+        let fittedWidth = contentWidth;
+        let fittedHeight = contentHeight;
+        if (fittedWidth / fittedHeight < aspect) fittedWidth = fittedHeight * aspect;
+        else fittedHeight = fittedWidth / aspect;
+        const centerX = Number(bounds.x || 0) + Number(bounds.width || 1) / 2;
+        const centerY = Number(bounds.y || 0) + Number(bounds.height || 1) / 2;
+        return { x: centerX - fittedWidth / 2, y: centerY - fittedHeight / 2, width: fittedWidth, height: fittedHeight, centerX, centerY };
+    }
+
+    function zoomViewBox(viewBox, factor, anchorX = 0.5, anchorY = 0.5) {
+        const multiplier = Math.max(0.0001, Number(factor) || 1);
+        const xRatio = Math.max(0, Math.min(1, Number(anchorX)));
+        const yRatio = Math.max(0, Math.min(1, Number(anchorY)));
+        const anchor = { x: viewBox.x + viewBox.width * xRatio, y: viewBox.y + viewBox.height * yRatio };
+        const width = viewBox.width / multiplier;
+        const height = viewBox.height / multiplier;
+        return { x: anchor.x - width * xRatio, y: anchor.y - height * yRatio, width, height };
+    }
+
+    function getViewBoxForViewport(bounds, zoomFactor, width, height, center = null, padding = 0) {
+        const fit = getFitViewBox(bounds, width, height, padding);
+        const factor = clamp(zoomFactor);
+        const viewWidth = fit.width / factor;
+        const viewHeight = fit.height / factor;
+        const centerX = Number.isFinite(center?.x) ? center.x : fit.centerX;
+        const centerY = Number.isFinite(center?.y) ? center.y : fit.centerY;
+        return { x: centerX - viewWidth / 2, y: centerY - viewHeight / 2, width: viewWidth, height: viewHeight, centerX, centerY };
+    }
+
+    function panViewBox(viewBox, deltaX, deltaY, viewportWidth, viewportHeight) {
+        return {
+            x: viewBox.x - Number(deltaX || 0) * viewBox.width / Math.max(1, Number(viewportWidth) || 1),
+            y: viewBox.y - Number(deltaY || 0) * viewBox.height / Math.max(1, Number(viewportHeight) || 1),
+            width: viewBox.width,
+            height: viewBox.height
+        };
+    }
+
+    return { bindControls, getViewportGeometry, getPreferredViewMode, getFitViewBox, getViewBoxForViewport, zoomViewBox, panViewBox };
 });
