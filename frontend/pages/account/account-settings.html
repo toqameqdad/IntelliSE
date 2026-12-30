@@ -7,9 +7,10 @@
     <link rel="stylesheet" href="/shared/styles/design-tokens.css">
     <link rel="stylesheet" href="/shared/styles/app.css">
     <link rel="stylesheet" href="/shared/styles/auth-feedback.css">
+    <link rel="stylesheet" href="/pages/account/account-settings.css">
 </head>
 
-<body class="admin-page">
+<body class="admin-page account-settings-page">
 
     <header class="admin-navbar">
         <div class="admin-navbar-container">
@@ -27,16 +28,22 @@
             &larr; Back to Dashboard
         </a>
 
-        <section class="admin-page-header">
+        <section class="admin-page-header account-settings-header">
             <span class="admin-eyebrow">MY ACCOUNT</span>
             <h1>Account Settings</h1>
             <p>Manage your personal information and account security.</p>
         </section>
 
-        <section class="admin-details-card">
-            <h2>Personal Information</h2>
+        <section class="admin-details-card account-settings-card account-profile-card">
+            <div class="account-section-heading">
+                <div>
+                    <span class="account-section-kicker">PROFILE</span>
+                    <h2>Personal Information</h2>
+                    <p>Keep the name associated with your IntelliSE account up to date.</p>
+                </div>
+            </div>
 
-            <form id="profileForm">
+            <form id="profileForm" class="account-settings-form account-profile-form">
 
                 <div class="form-group">
                     <label for="fullName">Full Name</label>
@@ -46,7 +53,7 @@
                 <div class="form-group">
                     <label for="accountEmail">Email Address</label>
                     <input type="email" id="accountEmail" readonly>
-                    <small>Email address cannot be changed.</small>
+                    <small id="emailHelper" class="account-field-help">Email address is used to sign in and cannot be changed.</small>
                 </div>
 
                 <button class="admin-primary-button" type="submit">
@@ -58,10 +65,16 @@
             </form>
         </section>
 
-        <section class="admin-details-card">
-            <h2>Change Password</h2>
+        <section class="admin-details-card account-settings-card account-password-card">
+            <div class="account-section-heading">
+                <div>
+                    <span class="account-section-kicker">SECURITY</span>
+                    <h2>Change Password</h2>
+                    <p>Choose a strong password you do not use for another service.</p>
+                </div>
+            </div>
 
-            <form id="passwordForm">
+            <form id="passwordForm" class="account-settings-form account-password-form">
 
                 <div class="form-group">
                     <label for="currentPassword">Current Password</label>
@@ -73,7 +86,7 @@
                     <label for="newPassword">New Password</label>
                     <input type="password" id="newPassword"
                            autocomplete="new-password" required>
-                    <small>At least 8 characters, including a letter and a number.</small>
+                    <small class="account-field-help">At least 8 characters, including a letter and a number.</small>
                 </div>
 
                 <div class="form-group">
@@ -91,10 +104,13 @@
             </form>
         </section>
 
-        <section class="admin-danger-zone">
-            <h2>Danger Zone</h2>
+        <section class="admin-danger-zone account-danger-zone" aria-labelledby="accountDangerHeading">
+            <div class="account-danger-copy">
+                <span class="account-section-kicker">IRREVERSIBLE ACTION</span>
+                <h2 id="accountDangerHeading">Danger Zone</h2>
 
-            <p>Deleting your account permanently removes your projects and associated requirements, SRS documents, diagrams, methodology, SDLC, versions, and related records. This cannot be undone.</p>
+                <p>Deleting your account permanently removes your projects and associated requirements, SRS documents, diagrams, methodology, SDLC, versions, and related records. This cannot be undone.</p>
+            </div>
 
             <button id="deleteAccountButton" class="admin-danger-button">
                 Delete My Account
@@ -103,10 +119,11 @@
 
     </main>
 
-    <dialog id="deleteDialog" class="admin-dialog">
+    <dialog id="deleteDialog" class="admin-dialog account-delete-dialog" aria-labelledby="deleteDialogTitle" aria-describedby="deleteDialogDescription">
 
-        <h2>Delete Your Account?</h2>
-        <p>This permanently deletes your account and all exclusively owned project data. This action cannot be undone.</p>
+        <span class="account-section-kicker">PERMANENT ACCOUNT DELETION</span>
+        <h2 id="deleteDialogTitle">Delete Your Account?</h2>
+        <p id="deleteDialogDescription">This permanently deletes your account and all exclusively owned projects and their associated data. This action cannot be undone.</p>
 
         <form id="deleteForm">
 

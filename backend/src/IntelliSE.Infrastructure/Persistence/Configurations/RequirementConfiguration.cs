@@ -35,6 +35,9 @@ public class RequirementConfiguration : IEntityTypeConfiguration<Requirement>
             .IsRequired()
             .HasColumnType("nvarchar(max)");
 
+        builder.Property(r => r.Feasibility).HasMaxLength(32).IsRequired().HasDefaultValue("Not Assessed");
+        builder.Property(r => r.FeasibilityReason).HasMaxLength(1000).IsRequired().HasDefaultValue("");
+
         builder.Property(r => r.IsApproved)
             .IsRequired()
             .HasDefaultValue(false);

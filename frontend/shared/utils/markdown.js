@@ -22,6 +22,8 @@
         let paragraph = [];
         let list = null;
         let table = [];
+        let codeFence = null;
+        let codeLines = [];
         const flushParagraph = () => {
             if (paragraph.length) blocks.push(`<p>${renderInline(paragraph.join(" "))}</p>`);
             paragraph = [];
@@ -42,6 +44,22 @@
 
         for (const line of lines) {
             const trimmed = line.trim();
+            const fence = trimmed.match(/^(`{3,}|~{3,})\s*([\w-]*)\s*$/);
+            if (codeFence) {
+                if (fence && fence[1][0] === codeFence.character && fence[1].length >= codeFence.length) {
+                    blocks.push(`<pre class="markdown-code-scroll"><code${codeFence.language ? ` class="language-${codeFence.language}"` : ""}>${escapeHtml(codeLines.join("\n"))}</code></pre>`);
+                    codeFence = null;
+                    codeLines = [];
+                } else {
+                    codeLines.push(line);
+                }
+                continue;
+            }
+            if (fence) {
+                flushParagraph(); flushList(); flushTable();
+                codeFence = { character: fence[1][0], length: fence[1].length, language: fence[2] };
+                continue;
+            }
             const heading = trimmed.match(/^(#{1,6})\s+(.+?)\s*#*$/);
             const bullet = trimmed.match(/^[-*+]\s+(.+)$/);
             const numbered = trimmed.match(/^\d+[.)]\s+(.+)$/);
@@ -67,6 +85,7 @@
                 flushList(); paragraph.push(trimmed);
             }
         }
+        if (codeFence) blocks.push(`<pre class="markdown-code-scroll"><code${codeFence.language ? ` class="language-${codeFence.language}"` : ""}>${escapeHtml(codeLines.join("\n"))}</code></pre>`);
         flushTable(); flushParagraph(); flushList();
         return blocks.join("\n");
     }

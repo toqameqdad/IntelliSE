@@ -6,6 +6,7 @@
 
     window.IntelliSE.isProtectedPage = isProtectedPage;
     window.IntelliSEReady = (async () => {
+        window.IntelliSEAuthError = null;
         if (!isProtectedPage) return window.IntelliSE.currentUser;
 
         try {
@@ -17,8 +18,11 @@
             }
             return user;
         } catch (error) {
-            window.IntelliSE.clearProfile();
-            location.replace(routes.login);
+            window.IntelliSEAuthError = error;
+            if (error?.status === 401) {
+                window.IntelliSE.clearProfile();
+                location.replace(routes.login);
+            }
             return null;
         }
     })();

@@ -29,6 +29,10 @@ from schemas import (
     MethodologyRecommendationResult,
     MethodologyCompatibilityInput,
     MethodologyCompatibilityResult,
+    ArchitectureInput,
+    ArchitectureResult,
+    HybridMethodologyInput,
+    HybridMethodologyResult,
     SDLCPlanInput,
     SDLCPlanResult,
     SDLCGeminiResponse,
@@ -190,6 +194,9 @@ def generate_requirements(
     - Do not invent unsupported project features.
     - Each requirement must have a clear and specific description.
     - Assign a priority: must or should.
+    - Independently assess technical feasibility for every requirement. Consider project scope and objectives, technical complexity, technologies, external APIs and dependencies, hardware and infrastructure, and constraints.
+    - Assign exactly one feasibility value: "Feasible", "Conditionally Feasible", or "Not Feasible". Complex or time-consuming work can still be feasible. Use "Conditionally Feasible" whenever essential technical information, access, infrastructure, permissions, or resources are missing or need confirmation. Use "Not Feasible" only when known constraints make implementation unrealistic.
+    - Give a concise, project-specific feasibility justification for each requirement in feasibilityReason. Feasibility is independent of priority.
     - Explain the reason behind each requirement.
     - Keep functional and non-functional requirements separate.
     - Do not generate requirement IDs.
@@ -561,6 +568,8 @@ def generate_srs(data: SRSInput) -> SRSResult:
     Approved Non-Functional Requirements:
     {non_functional_requirements}
 
+    Treat each supplied feasibility assessment as important implementation context. Do not alter requirement wording or feasibility classifications. Explicitly identify "Not Feasible" items as unresolved technical constraints or infeasible requirements and "Conditionally Feasible" items as dependent on their stated conditions. Do not silently present those items as confirmed implementable features or omit any approved requirement. The application carries the approved classification and justification into the final SRS requirement entry.
+
     TASK:
 
     Generate a complete Software Requirements Specification
@@ -808,6 +817,7 @@ def recommend_methodology(
     - Agile
     - Waterfall
     - Spiral
+    - Hybrid
 
     Consider the following project characteristics:
     - Clarity and stability of requirements.
@@ -818,7 +828,8 @@ def recommend_methodology(
     - Need for a structured and sequential development process.
 
     Rules:
-    - Select exactly one methodology from the three available options.
+    - Select exactly one methodology from the four available options.
+    - Recommend Hybrid only when a project genuinely benefits from a deliberate mix of practices.
     - Base your recommendation on the provided SRS.
     - Consider the actual project characteristics, not general preferences.
     - Do not assume project characteristics that are not supported
@@ -857,7 +868,7 @@ def analyze_methodology_compatibility(
     data: MethodologyCompatibilityInput,
 ) -> MethodologyCompatibilityResult:
 
-    supported_methodologies = {"agile", "waterfall", "spiral"}
+    supported_methodologies = {"agile", "waterfall", "spiral", "hybrid"}
 
     is_custom_methodology = (
         data.selected_methodology.strip().casefold()
@@ -934,7 +945,7 @@ def analyze_methodology_compatibility(
     if is_custom_methodology:
         support_warning = (
             "This methodology is not one of IntelliSE's built-in "
-            "options (Agile, Waterfall, Spiral), so it is not "
+            "options (Agile, Waterfall, Spiral, Hybrid), so it is not "
             "fully supported by the system."
         )
 
@@ -950,6 +961,36 @@ def analyze_methodology_compatibility(
         )
 
     return result
+
+
+def generate_architecture(data: ArchitectureInput) -> ArchitectureResult:
+    prompt = f"""You are a senior software architect. Create a specific architecture design based on this project's approved requirements and SRS.
+Project: {data.project_name}
+Description: {data.project_description}
+Approved requirements: {data.approved_requirements}
+Approved SRS: {data.srs_content}
+Choose architecture patterns and technologies that fit the actual constraints and scale. Avoid defaulting to a familiar stack without evidence. Give concise, actionable detail in each required section. Do not generate diagrams or duplicate a diagram specification. Return JSON matching the schema."""
+    response = _generate_content_with_retry(model=MODEL_NAME, contents=prompt, config=types.GenerateContentConfig(
+        response_mime_type="application/json", response_schema=clean_schema(ArchitectureResult.model_json_schema(by_alias=True)),
+        temperature=0.2, max_output_tokens=5000))
+    if not response.text:
+        raise ValueError("Gemini returned an empty response")
+    return ArchitectureResult.model_validate_json(response.text)
+
+
+def generate_hybrid_methodology(data: HybridMethodologyInput) -> HybridMethodologyResult:
+    prompt = f"""Create an actionable Hybrid software development methodology for the named project. Use its approved SRS as the source of truth.
+Project name: {data.project_name}
+Project description: {data.project_description}
+Approved SRS: {data.approved_srs}
+
+Decide project-specifically whether Agile, Waterfall, and Spiral practices are each useful. Do not force any practice into the plan. Explain why Hybrid fits. Assign Agile activities and Waterfall phases explicitly. Include Spiral risk-analysis cycles only when project evidence justifies them, and set the boolean accordingly. Provide a logically ordered phase sequence. Each phase needs measurable objectives, development activities, the practices it uses, concrete deliverables, and review/approval checkpoints. Include an integrated test and integration strategy, change management, and named risks with mitigation. Keep the method plan focused on governance and delivery approach. Do not repeat a week-by-week SDLC schedule or merely restate SRS requirements. Avoid unsupported features. Return JSON matching the schema."""
+    response = _generate_content_with_retry(model=MODEL_NAME, contents=prompt, config=types.GenerateContentConfig(
+        response_mime_type="application/json", response_schema=clean_schema(HybridMethodologyResult.model_json_schema(by_alias=True)),
+        temperature=0.2, max_output_tokens=5000))
+    if not response.text:
+        raise ValueError("Gemini returned an empty response")
+    return HybridMethodologyResult.model_validate_json(response.text)
 
 
 CONTEXT_DIAGRAM_PROMPT = """
@@ -2225,6 +2266,13 @@ SDLC_PHASES = {
         "Engineering",
         "Evaluation",
     ],
+    "Hybrid": [
+        "Governance and Requirements Baseline",
+        "Architecture and Risk Discovery",
+        "Iterative Feature Delivery",
+        "Integration and System Validation",
+        "Deployment and Transition",
+    ],
 }
 
 
@@ -2251,6 +2299,13 @@ SDLC_PHASE_WEIGHTS = {
         "Risk Analysis": 1.8,
         "Engineering": 2.0,
         "Evaluation": 1.2,
+    },
+    "Hybrid": {
+        "Governance and Requirements Baseline": 1.2,
+        "Architecture and Risk Discovery": 1.4,
+        "Iterative Feature Delivery": 2.0,
+        "Integration and System Validation": 1.8,
+        "Deployment and Transition": 1.0,
     },
 }
 
@@ -2358,6 +2413,7 @@ def generate_sdlc_plan(data: SDLCPlanInput) -> SDLCPlanResult:
     - If the user specified a duration, use it exactly.
     - Otherwise, estimate a realistic duration.
     - Base phase content on the approved SRS.
+    - For Hybrid, use iterative feedback within the selected delivery phases, formal approval gates at baseline and transition, and risk cycles only where the SRS indicates material uncertainty. Do not force every methodology practice into the plan.
     - Do not invent unsupported project features.
 
     PROJECT CHARACTERISTICS:

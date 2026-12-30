@@ -16,6 +16,8 @@ class TestRequirementsValidation(unittest.TestCase):
                     priority="must",
                     rationale="Task creation is required",
                     source="explicit",
+                    feasibility="Feasible",
+                    feasibility_reason="A standard web application can support this behavior.",
                 )
             ],
             non_functional_requirements=[],
@@ -33,6 +35,8 @@ class TestRequirementsValidation(unittest.TestCase):
                         priority="must",
                         rationale="Security is required",
                         source="explicit",
+                        feasibility="Conditionally Feasible",
+                        feasibility_reason="The required hosting platform needs confirmation.",
                     )
                 ],
                 non_functional_requirements=[],
@@ -45,6 +49,8 @@ class TestRequirementsValidation(unittest.TestCase):
             priority="must",
             rationale="Task creation is required",
             source="explicit",
+            feasibility="Feasible",
+            feasibility_reason="The project stack supports this behavior.",
         )
 
         with self.assertRaises(ValidationError):
@@ -64,6 +70,8 @@ class TestRequirementsValidation(unittest.TestCase):
                 priority="must",
                 rationale="Task creation is required",
                 source="explicit",
+                feasibility="Feasible",
+                feasibility_reason="The project stack supports this behavior.",
             )
 
 
@@ -75,6 +83,8 @@ class TestRequirementsValidation(unittest.TestCase):
                 priority="must",
                 rationale="",
                 source="explicit",
+                feasibility="Feasible",
+                feasibility_reason="The project stack supports this behavior.",
             )
 
 

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exports | IntelliSE</title>
+  <link rel="stylesheet" href="/shared/styles/design-tokens.css">
+  <link rel="stylesheet" href="/shared/styles/app.css">
+  <link rel="stylesheet" href="/pages/approvals/center.css">
+  <link rel="stylesheet" href="/shared/styles/auth-feedback.css">
+</head>
+<body class="exports-center-page">
+  <main class="center-page">
+    <header class="center-heading">
+      <div class="center-heading-copy">
+        <span class="center-eyebrow"><span class="eyebrow-mark" aria-hidden="true">⇩</span> DELIVERABLE LIBRARY</span>
+        <h1>Exports center</h1>
+        <p>Find approved documents and diagrams, then open the formats available for each output.</p>
+      </div>
+      <a class="center-button" href="/pages/dashboard/dashboard.html"><span aria-hidden="true">⌂</span> My projects</a>
+    </header>
+    <section class="center-panel exports-panel">
+      <div class="section-heading-row outputs-heading"><div><span class="panel-kicker">PROJECT DELIVERABLES</span><h2>Available outputs</h2><p id="exportsSummary">Loading approved outputs…</p></div><span id="exportsCount" class="output-count">— <small>outputs</small></span></div>
+      <aside class="local-notice" aria-label="Storage information"><span class="notice-icon" aria-hidden="true">i</span><p>Methodology, SDLC, and diagram records stored in this browser may not appear on other devices.</p></aside>
+      <div class="center-filters" role="search" aria-label="Filter exports">
+        <label class="search-field"><span class="filter-label">Search outputs</span><span class="input-wrap"><span class="search-icon" aria-hidden="true">⌕</span><input id="exportSearch" type="search" placeholder="Search documents or projects"></span></label>
+        <label><span class="filter-label">Project</span><select id="exportProject"><option value="">All projects</option></select></label>
+        <label><span class="filter-label">Category</span><select id="exportCategory"><option value="">All categories</option><option>Document</option><option>Diagram</option></select></label>
+        <label><span class="filter-label">Stage</span><select id="exportStage"><option value="">All stages</option></select></label>
+      </div>
+      <div id="exportsState" class="center-state" role="status">Loading exports…</div>
+      <div id="exportsGrid" class="exports-grid"></div>
+    </section>
+  </main>
+  <script src="/shared/utils/routes.js"></script>
+  <script src="/shared/services/api-client.js"></script>
+  <script src="/shared/services/auth-service.js"></script>
+  <script src="/shared/components/feedback.js"></script>
+  <script src="/shared/guards/auth-guard.js"></script>
+  <script src="/shared/guards/admin-guard.js"></script>
+  <script src="/shared/app.js"></script>
+  <script src="/shared/utils/diagram-layout.js"></script>
+  <script src="/shared/utils/diagram-export.js"></script>
+  <script src="/pages/exports/exports.js"></script>
+</body>
+</html>

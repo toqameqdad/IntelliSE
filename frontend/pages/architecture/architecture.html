@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f4fb">
+    <title>Architecture Design | IntelliSE</title>
+    <link rel="stylesheet" href="/shared/styles/design-tokens.css">
+    <link rel="stylesheet" href="/shared/styles/app.css">
+    <link rel="stylesheet" href="/pages/architecture/architecture.css">
+</head>
+<body class="architecture-workflow-page">
+    <main class="architecture-shell" aria-labelledby="architectureTitle">
+        <header class="architecture-header">
+            <div class="architecture-heading">
+                <div class="architecture-eyebrow"><span class="architecture-eyebrow-mark" aria-hidden="true">◈</span> DESIGN WORKSPACE <span class="architecture-eyebrow-divider">/</span> STEP 3 OF 7</div>
+                <h1 id="architectureTitle">Architecture Design</h1>
+                <p>Shape the system structure, technology choices, and delivery boundaries from the approved requirements baseline.</p>
+            </div>
+            <div class="architecture-header-actions">
+                <span id="architectureStatusBadge" class="architecture-status-badge" data-status="loading"><span class="status-dot" aria-hidden="true"></span><span id="architectureStatusText">Initializing</span></span>
+                <a id="architectureReturnLink" class="architecture-return-link" href="/pages/dashboard/dashboard.html">Return to project</a>
+            </div>
+        </header>
+
+        <nav class="architecture-stage-nav" aria-label="Project workflow">
+            <a data-stage="1" href="/pages/requirements/requirements-analysis.html"><span>01</span>Requirements</a>
+            <a data-stage="2" href="/pages/srs/srs.html"><span>02</span>SRS</a>
+            <a data-stage="3" href="/pages/architecture/architecture.html" aria-current="step"><span>03</span>Architecture</a>
+            <a data-stage="4" href="/pages/diagrams/diagrams.html"><span>04</span>System Diagrams</a>
+            <a data-stage="5" href="/pages/methodology/methodology.html"><span>05</span>Methodology</a>
+            <a data-stage="6" href="/pages/sdlc/sdlc.html"><span>06</span>SDLC Plan</a>
+            <a data-stage="7" href="/pages/workspace/workspace.html"><span>07</span>Workspace</a>
+        </nav>
+
+        <section id="architectureLoadPanel" class="architecture-load-panel" aria-live="polite">
+            <div class="architecture-load-mark" aria-hidden="true">◌</div>
+            <div class="architecture-load-copy">
+                <strong id="architectureLoadTitle">Initializing authentication</strong>
+                <p id="architectureLoadMessage">Verifying your session and project access.</p>
+            </div>
+            <div id="architectureLoadActions" class="architecture-load-actions" hidden>
+                <button id="architectureRetry" class="architecture-button architecture-button-secondary" type="button">Retry</button>
+                <a id="architectureLoadReturn" class="architecture-button architecture-button-quiet" href="/pages/dashboard/dashboard.html">Return to Dashboard</a>
+            </div>
+        </section>
+
+        <div id="architectureWorkspace" class="architecture-workspace" hidden>
+            <section class="architecture-project-banner" aria-label="Project and source information">
+                <div class="architecture-project-title">
+                    <div class="architecture-label">ACTIVE PROJECT</div>
+                    <h2 id="architectureProjectName">Project</h2>
+                    <p id="architectureProjectDescription"></p>
+                </div>
+                <div class="architecture-project-meta">
+                    <div class="architecture-meta-item"><span>Source baseline</span><strong id="architectureSrsStatus">Approved SRS · —</strong></div>
+                    <div class="architecture-meta-item"><span>Architecture</span><strong id="architectureVersionStatus">Not generated</strong></div>
+                    <div class="architecture-meta-item"><span>Last updated</span><strong id="architectureUpdatedAt">—</strong></div>
+                </div>
+            </section>
+
+            <section id="architectureNoSrs" class="architecture-notice" hidden role="status">
+                <span class="architecture-notice-icon" aria-hidden="true">i</span>
+                <div><strong>An approved SRS is required</strong><p>Architecture generation is locked until this project has a current approved Software Requirements Specification.</p></div>
+                <a id="architectureSrsLink" class="architecture-button architecture-button-secondary" href="/pages/srs/srs.html">Review SRS</a>
+            </section>
+
+            <section id="architectureOverview" class="architecture-overview-grid" aria-label="Architecture overview" hidden>
+                <article class="architecture-overview-card architecture-overview-primary"><div class="architecture-label">SELECTED STYLE</div><strong id="overviewStyle">Not generated</strong><p id="overviewJustification">Architecture details will appear after generation.</p></article>
+                <article class="architecture-overview-card"><div class="architecture-label">MAJOR COMPONENTS</div><strong id="overviewComponents">—</strong><p>Responsibilities defined in the system model</p></article>
+                <article class="architecture-overview-card"><div class="architecture-label">TECHNOLOGY STACK</div><strong id="overviewTechnology">—</strong><p>Selected tools and platform choices</p></article>
+                <article class="architecture-overview-card"><div class="architecture-label">RECORD STATUS</div><strong id="overviewApproval">Draft</strong><p id="overviewApprovalDetail">Changes can be saved and reviewed</p></article>
+            </section>
+
+            <section id="architectureEmptyState" class="architecture-empty-state" hidden>
+                <div class="architecture-empty-art" aria-hidden="true"><span>◈</span><i></i><i></i><i></i></div>
+                <div class="architecture-empty-copy"><div class="architecture-label">ARCHITECTURE WORKSPACE</div><h2>Turn the approved SRS into a system blueprint</h2><p>Generate a project-specific architecture, review its component boundaries and technology choices, then save a draft or approve a version.</p></div>
+                <button id="architectureGenerate" class="architecture-button architecture-button-primary" type="button">Generate architecture <span aria-hidden="true">→</span></button>
+            </section>
+
+            <section id="architectureDocument" class="architecture-document" hidden>
+                <div class="architecture-document-header">
+                    <div><div class="architecture-label">ARCHITECTURE SPECIFICATION</div><h2>System blueprint</h2><p id="architectureDocumentHint">Review each decision against the approved SRS.</p></div>
+                    <div class="architecture-toolbar">
+                        <button id="architectureEdit" class="architecture-button architecture-button-secondary" type="button">Edit architecture</button>
+                        <button id="architectureView" class="architecture-button architecture-button-quiet" type="button" hidden>View document</button>
+                        <button id="architectureCancel" class="architecture-button architecture-button-secondary" type="button" hidden>Cancel edits</button>
+                        <label class="architecture-version-control"><span>Version history</span><select id="architectureVersions" aria-label="Architecture version history"><option value="">Current draft</option></select></label>
+                        <button id="architectureRegenerate" class="architecture-button architecture-button-secondary" type="button">Regenerate</button>
+                        <a id="continueToDiagrams" class="architecture-button architecture-button-primary" href="/pages/diagrams/diagrams.html" hidden>Continue to System Diagrams <span aria-hidden="true">→</span></a>
+                        <button id="architectureSave" class="architecture-button architecture-button-secondary" type="button" disabled>Save draft</button>
+                        <button id="architectureApprove" class="architecture-button architecture-button-primary" type="button" disabled>Approve architecture</button>
+                    </div>
+                </div>
+                <p id="architectureMessage" class="architecture-message" role="status" aria-live="polite"></p>
+                <div id="architectureSections" class="architecture-sections"></div>
+            </section>
+        </div>
+    </main>
+
+    <dialog id="architectureConfirmDialog" class="architecture-dialog" aria-labelledby="architectureDialogTitle" aria-describedby="architectureDialogCopy">
+        <form class="architecture-dialog-panel" method="dialog">
+            <div class="architecture-dialog-mark" aria-hidden="true">!</div>
+            <h2 id="architectureDialogTitle">Confirm architecture approval</h2>
+            <p id="architectureDialogCopy">Approval creates an immutable version for this project.</p>
+            <div class="architecture-dialog-actions">
+                <button id="architectureDialogCancel" class="architecture-button architecture-button-secondary" value="cancel" autofocus>Keep editing</button>
+                <button id="architectureDialogConfirm" class="architecture-button architecture-button-primary" value="confirm">Approve architecture</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="/shared/utils/routes.js"></script>
+    <script src="/shared/services/api-client.js"></script>
+    <script src="/shared/services/auth-service.js"></script>
+    <script src="/shared/components/feedback.js"></script>
+    <script src="/shared/utils/markdown.js"></script>
+    <script src="/shared/guards/auth-guard.js"></script>
+    <script src="/shared/guards/admin-guard.js"></script>
+    <script src="/shared/app.js"></script>
+    <script src="/pages/architecture/architecture.js"></script>
+</body>
+</html>

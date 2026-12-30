@@ -57,6 +57,14 @@ Promise.race([window.IntelliSEProjectContextReady, workspaceContextTimeout]).the
             historyKey: `srsVersions_${projectId}`,
             formats: ["pdf", "docx", "json"]
         },
+        ...((selectedProject?.workflowState === "ArchitectureApproved" || getStoredData(`approvedArchitecture_${projectId}`, null)) ? [{
+            id: "architecture",
+            title: "Architecture Design",
+            description: "Approved architecture overview, components, technology choices, and trade-offs.",
+            approvalKey: `approvedArchitecture_${projectId}`,
+            historyKey: `architectureVersions_${projectId}`,
+            formats: ["json"]
+        }] : []),
         ...[
             ["context", "Context Diagram"],
             ["useCase", "Use Case Diagram"],
@@ -424,6 +432,17 @@ Promise.race([window.IntelliSEProjectContextReady, workspaceContextTimeout]).the
             request(`${prefix}/requirements`),
             request(`${prefix}/srs`)
         ]);
+        const architectureState = await request(`${prefix}/architecture`).catch(() => null);
+        if (architectureState?.isApproved && architectureState.approvedArchitecture) {
+            const approvedArchitecture = architectureState.approvedArchitecture;
+            localStorage.setItem(`approvedArchitecture_${projectId}`, JSON.stringify({ data: approvedArchitecture.content, content: approvedArchitecture.content, version: approvedArchitecture.versionNumber, approvedAt: approvedArchitecture.approvedAtUtc, srsVersionNumber: architectureState.srsVersionNumber }));
+            const historyKey = `architectureVersions_${projectId}`;
+            const history = getStoredData(historyKey, []).filter(version => version.version !== approvedArchitecture.versionNumber);
+            history.push({ version: approvedArchitecture.versionNumber, data: approvedArchitecture.content, approvedAt: approvedArchitecture.approvedAtUtc });
+            localStorage.setItem(historyKey, JSON.stringify(history));
+        } else {
+            localStorage.removeItem(`approvedArchitecture_${projectId}`);
+        }
         const currentRequirements = Array.isArray(requirementsState?.requirements) ? requirementsState.requirements : [];
         let approvedRequirements = null;
         let requirementsVersion = null;
@@ -486,6 +505,9 @@ Promise.race([window.IntelliSEProjectContextReady, workspaceContextTimeout]).the
             "No description available."
         );
 
+        const architectureNavigation = document.querySelector?.('[data-output="architecture"]');
+        if (architectureNavigation) architectureNavigation.hidden = !getOutput("architecture");
+
         if (!loadApprovedOutputs()) {
             if (Object.keys(approvedOutputs).length === 0) {
                 setWorkspaceState("empty");
@@ -498,6 +520,7 @@ Promise.race([window.IntelliSEProjectContextReady, workspaceContextTimeout]).the
             const route = {
                 requirements: window.IntelliSERoutes.requirements,
                 srs: window.IntelliSERoutes.srs,
+                architecture: window.IntelliSERoutes.architecture,
                 context: window.IntelliSERoutes.diagrams,
                 useCase: window.IntelliSERoutes.diagrams,
                 activity: window.IntelliSERoutes.diagrams,
@@ -598,6 +621,16 @@ Promise.race([window.IntelliSEProjectContextReady, workspaceContextTimeout]).the
         if (/document\s+status:\s*(?:\*\*|__)?\s*draft\b/i.test(content)) {
             container.appendChild(element("p", "workspace-document-metadata-note", `The source document includes its original Draft label. The approved record is Version ${record.version || "not recorded"}.`));
         }
+    }
+
+    function renderArchitecture(container, data) {
+        const content = typeof data === "string"
+            ? data
+            : JSON.stringify(data, null, 2);
+        const article = element("article", "workspace-document");
+        article.setAttribute("aria-label", "Approved Architecture Design document");
+        article.innerHTML = window.IntelliSEMarkdown.render(content);
+        container.appendChild(article);
     }
 
     // 7. Read-only diagram viewer uses the same shared layout and zoom utilities as Diagrams.
@@ -843,6 +876,10 @@ Promise.race([window.IntelliSEProjectContextReady, workspaceContextTimeout]).the
 
             case "srs":
                 renderSrs(container, data);
+                break;
+
+            case "architecture":
+                renderArchitecture(container, data);
                 break;
 
             case "context":

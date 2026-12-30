@@ -30,6 +30,17 @@ test("diagram generation refreshes approved SRS data and rejects legacy demo tem
     assert.match(controller, /DiagramSourceValidator\.ContextEntitiesAreGrounded/);
 });
 
+test("all four approved diagrams reveal a project-scoped Continue to Methodology action", () => {
+    const html = fs.readFileSync(path.join(root, "frontend/pages/diagrams/diagrams.html"), "utf8");
+    assert.match(html, /id="diagramContinueArea"[^>]*hidden/);
+    assert.match(html, /id="continueToMethodology"[^>]*>Continue to Methodology/);
+    assert.match(script, /const diagramsApproved = allDiagramsApproved\(\)/);
+    assert.match(script, /continueArea\.hidden = !diagramsApproved \|\| !projectId/);
+    assert.match(script, /projectUrl\(window\.IntelliSERoutes\.methodology, projectId\)/);
+    assert.match(script, /function allDiagramsApproved\(\)[\s\S]*?diagramTypes\.every\([\s\S]*?isApproved\(index\)/);
+    assert.doesNotMatch(script, /window\.location\.href = window\.IntelliSERoutes\.methodology/);
+});
+
 test("AI context output is converted into a single-system directional context diagram", () => {
     assert.match(script, /nodes: \[\{ id: "system"/);
     assert.match(script, /result\.externalEntities/);

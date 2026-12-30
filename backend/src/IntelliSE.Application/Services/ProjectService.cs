@@ -28,7 +28,8 @@ public class ProjectService : IProjectService
             Name = request.Name.Trim(),
             Description = request.Description.Trim(),
             UserId = userId,
-            CreatedAtUtc = DateTime.UtcNow
+            CreatedAtUtc = DateTime.UtcNow,
+            WorkflowState = "RequirementsDraft"
         };
 
         await _projectRepository.AddAsync(

@@ -195,12 +195,10 @@ function mapProject(project) {
 }
 
 function projectPageUrl(page, projectId) {
-    if (typeof window.IntelliSERoutes.projectUrl === "function") {
-        return window.IntelliSERoutes.projectUrl(page, projectId);
+    if (typeof window.IntelliSERoutes?.projectUrl !== "function") {
+        throw new TypeError("Project navigation is unavailable because route validation did not load.");
     }
-    const id = String(projectId ?? "");
-    if (!/^\d+$/.test(id) || Number(id) < 1) throw new TypeError("A valid project ID is required.");
-    return `${page}?projectId=${encodeURIComponent(id)}`;
+    return window.IntelliSERoutes.projectUrl(page, projectId);
 }
 
 function loadProjectFromApi(projectId) {
@@ -260,22 +258,30 @@ async function refreshOwnedProjects() {
 // A workflow URL carries the selected ID so refreshes and copied links can
 // restore the same project. The authenticated API verifies ownership each time.
 const projectContextReady = (async () => {
+    window.IntelliSEProjectContextError = null;
     if (!isProjectContextPage) return null;
     const authenticatedUser = await window.IntelliSEReady;
-    if (!authenticatedUser) return null;
+    if (!authenticatedUser) {
+        window.IntelliSEProjectContextError = window.IntelliSEAuthError || { status: 401, code: "unauthorized" };
+        return null;
+    }
     const requestedId = new URLSearchParams(location.search).get("projectId");
     const storedSelection = getStoredData("selectedIntelliSEProject", null);
     const projectId = requestedId || storedSelection?.id;
-    if (!/^\d+$/.test(String(projectId || "")) || Number(projectId) < 1) return null;
+    if (!/^\d+$/.test(String(projectId || "")) || Number(projectId) < 1) {
+        window.IntelliSEProjectContextError = { status: 0, code: "missing-project", message: "Open Architecture Design from one of your projects so its project ID is included." };
+        return null;
+    }
 
     try {
-        const response = await loadProjectFromApi(projectId);
+        const response = await window.IntelliSEApi.request(`/api/projects/${encodeURIComponent(projectId)}`, { timeoutMs: 12_000 });
         const project = mapProject(response);
         projects = [project];
         allProjects = [project];
         localStorage.setItem("selectedIntelliSEProject", JSON.stringify(project));
         return project;
     } catch (error) {
+        window.IntelliSEProjectContextError = error;
         console.warn("Unable to resolve the requested project context.", error);
         return null;
     }
@@ -924,9 +930,9 @@ if (createProjectForm) {
             const created = await window.IntelliSEApi.request("/api/projects", {
                 method: "POST", body: JSON.stringify({ name: projectName, description: projectDescription })
             });
-            const newProject = { id: created.id, projectName: created.name, projectDescription: created.description, createdAt: created.createdAtUtc, status: "RequirementsDraft" };
+            const newProject = { id: created.id, projectName: created.name, projectDescription: created.description, createdAt: created.createdAtUtc, status: created.workflowState || "RequirementsDraft", workflowState: created.workflowState || "RequirementsDraft" };
             localStorage.setItem("selectedIntelliSEProject", JSON.stringify(newProject));
-            window.location.href = window.IntelliSERoutes.requirements;
+            window.location.href = projectPageUrl(window.IntelliSERoutes.requirements, created.id);
         } catch (error) {
             if (formErrorMessage) { formErrorMessage.textContent = error.message; formErrorMessage.style.display = "block"; }
             else window.IntelliSEFeedback?.showToast(error.message, "error");
@@ -938,7 +944,7 @@ if (createProjectForm) {
 
 /* 19. View Project */
 
-function viewProject(projectId) {
+async function viewProject(projectId) {
     const selectedProject = getOwnedProject(projectId);
 
     if (!selectedProject) {
@@ -956,7 +962,28 @@ function viewProject(projectId) {
         return;
     }
 
-    window.location.href = projectPageUrl(window.IntelliSERoutes.requirements, selectedProject.id);
+    const id = String(selectedProject.id);
+    let srsIsCurrent = false;
+    let architectureIsCurrent = false;
+    let requirementsAreApproved = false;
+    try {
+        const [requirements, srs, architecture] = await Promise.all([
+            window.IntelliSEApi.request(`/api/projects/${encodeURIComponent(id)}/requirements`),
+            window.IntelliSEApi.request(`/api/projects/${encodeURIComponent(id)}/srs`),
+            window.IntelliSEApi.request(`/api/projects/${encodeURIComponent(id)}/architecture`)
+        ]);
+        srsIsCurrent = Boolean(srs?.isApproved);
+        architectureIsCurrent = Boolean(architecture?.isApproved);
+        requirementsAreApproved = Boolean(requirements?.requirementsApproved);
+        if (srs?.draft?.content && srs.latestApprovedVersion) localStorage.setItem(`approvedSrs_${id}`, JSON.stringify({ content: srs.draft.content, version: srs.latestApprovedVersion }));
+        if (architecture?.approvedArchitecture && architectureIsCurrent) localStorage.setItem(`approvedArchitecture_${id}`, JSON.stringify({ content: architecture.approvedArchitecture.content, version: architecture.approvedArchitecture.versionNumber, srsVersionNumber: architecture.srsVersionNumber }));
+    } catch (error) {
+        console.warn("Could not inspect project workflow status before navigation.", error);
+    }
+    const legacyDiagramTypes = ["context", "useCase", "activity", "object"];
+    const hasLegacyDiagramApprovals = legacyDiagramTypes.every(type => getStoredData(`approvedDiagram_${id}_${type}`, null));
+    const page = !requirementsAreApproved ? window.IntelliSERoutes.requirements : !srsIsCurrent ? window.IntelliSERoutes.srs : architectureIsCurrent || hasLegacyDiagramApprovals ? window.IntelliSERoutes.diagrams : window.IntelliSERoutes.architecture;
+    window.location.href = projectPageUrl(page, selectedProject.id);
 }
 
 
@@ -1077,11 +1104,11 @@ if (!document.body.classList.contains("auth-page") && !document.body.classList.c
         link.innerHTML = `<span class="side-icon" aria-hidden="true">${icon}</span><span>${label}</span>`;
         nav.appendChild(link);
     });
-    if (!admin) ["Approvals", "Exports"].forEach(label => {
-        const item = document.createElement("span");
-        item.className = "sidebar-unavailable";
-        item.innerHTML = `<span class="side-icon" aria-hidden="true">${label === "Approvals" ? "✓" : "⇩"}</span>${label}<small>Not available yet</small>`;
-        nav.appendChild(item);
+    if (!admin) [["✓", "Approvals", window.IntelliSERoutes.approvals], ["⇩", "Exports", window.IntelliSERoutes.exports]].forEach(([icon, label, href]) => {
+        const link = document.createElement("a");
+        link.href = href;
+        link.innerHTML = `<span class="side-icon" aria-hidden="true">${icon}</span><span>${label}</span>`;
+        nav.appendChild(link);
     });
     const footer = document.createElement("div");
     footer.className = "sidebar-footer";

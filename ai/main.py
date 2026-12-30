@@ -28,6 +28,10 @@ from schemas import (
     MethodologyRecommendationResult,
     MethodologyCompatibilityInput,
     MethodologyCompatibilityResult,
+    ArchitectureInput,
+    ArchitectureResult,
+    HybridMethodologyInput,
+    HybridMethodologyResult,
     DiagramGenerationInput,
 	SDLCPlanInput,
 	SDLCPlanResult,
@@ -45,6 +49,8 @@ from gemini_service import (
     generate_object_diagram,
     recommend_methodology,
     analyze_methodology_compatibility,
+    generate_architecture,
+    generate_hybrid_methodology,
 	generate_sdlc_plan,
 	redistribute_sdlc_duration,
 )
@@ -81,6 +87,15 @@ async def protect_internal_ai_endpoints(request, call_next):
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
+
+
+def diagram_source_with_architecture(data: DiagramGenerationInput) -> str:
+    source = dict(data.root)
+    architecture = source.pop("approvedArchitecture", None)
+    result = json.dumps(source, ensure_ascii=False)
+    if isinstance(architecture, str) and architecture.strip():
+        result += "\n\nAPPROVED ARCHITECTURE CONTEXT (use for component and boundary consistency only; the approved SRS remains authoritative for requirements):\n" + architecture
+    return result
 
 @app.post(
     "/api/ai/requirements/clarify",
@@ -178,6 +193,24 @@ def analyze_project_methodology_compatibility(
         return generation_error_response(exc, "Failed to analyze methodology compatibility.")
 
 
+@app.post("/api/ai/architecture/generate", response_model=ArchitectureResult)
+def generate_project_architecture(data: ArchitectureInput):
+    try:
+        return generate_architecture(data)
+    except Exception as exc:
+        logger.exception("Architecture generation failed")
+        return generation_error_response(exc, "Failed to generate architecture design.")
+
+
+@app.post("/api/ai/methodology/hybrid/generate", response_model=HybridMethodologyResult)
+def generate_project_hybrid_methodology(data: HybridMethodologyInput):
+    try:
+        return generate_hybrid_methodology(data)
+    except Exception as exc:
+        logger.exception("Hybrid methodology generation failed")
+        return generation_error_response(exc, "Failed to generate Hybrid methodology.")
+
+
 
 @app.post(
     "/api/ai/sdlc/generate",
@@ -235,7 +268,7 @@ def redistribute_project_sdlc_duration(
 )
 def generate_project_context_diagram(data: DiagramGenerationInput):
     try:
-        srs_content = json.dumps(data.root, ensure_ascii=False)
+        srs_content = diagram_source_with_architecture(data)
 
         return generate_context_diagram(srs_content)
 
@@ -250,7 +283,7 @@ def generate_project_context_diagram(data: DiagramGenerationInput):
 )
 def generate_project_use_case_diagram(data: DiagramGenerationInput):
     try:
-        srs_content = json.dumps(data.root, ensure_ascii=False)
+        srs_content = diagram_source_with_architecture(data)
 
         return generate_use_case_diagram(srs_content)
 
@@ -272,10 +305,7 @@ def generate_project_use_case_diagram(data: DiagramGenerationInput):
 def generate_activity_diagram_endpoint(data: DiagramGenerationInput):
 
     try:
-        srs_content = json.dumps(
-            data.root,
-            ensure_ascii=False,
-        )
+        srs_content = diagram_source_with_architecture(data)
 
         result = generate_activity_diagram(srs_content)
 
@@ -299,10 +329,7 @@ def generate_activity_diagram_endpoint(data: DiagramGenerationInput):
 def generate_object_diagram_endpoint(data: DiagramGenerationInput):
 
     try:
-        srs_content = json.dumps(
-            data.root,
-            ensure_ascii=False,
-        )
+        srs_content = diagram_source_with_architecture(data)
 
         result = generate_object_diagram(srs_content)
 

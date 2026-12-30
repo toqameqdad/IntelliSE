@@ -48,7 +48,7 @@ async function runWorkspaceWithProject() {
 async function runWorkspaceWithApprovedProject() {
   const elements = new Map();
   const makeNode = tagName => ({ tagName, hidden: false, textContent: "", innerHTML: "", href: "", className: "", disabled: false, children: [], listeners: {}, attributes: {}, style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {} }, addEventListener(name, callback) { this.listeners[name] = callback; }, setAttribute(name, value) { this.attributes[name] = String(value); }, removeAttribute(name) { delete this.attributes[name]; }, appendChild(child) { this.children.push(child); return child; }, append(...children) { children.forEach(child => this.appendChild(child)); }, replaceChildren(...children) { this.children = children; }, getBoundingClientRect() { return { top: 100, bottom: 130 }; } });
-  const nav = ["requirements", "srs", "context", "useCase", "activity", "object", "methodology", "sdlc"].map(output => { const button = makeNode("button"); button.dataset.output = output; return button; });
+  const nav = ["requirements", "srs", "architecture", "context", "useCase", "activity", "object", "methodology", "sdlc"].map(output => { const button = makeNode("button"); button.dataset.output = output; return button; });
   const get = id => {
     if (!elements.has(id)) elements.set(id, makeNode("div"));
     return elements.get(id);
@@ -62,7 +62,8 @@ async function runWorkspaceWithApprovedProject() {
   const methodologyApproval = { data: methodology, dependencies, version: 1, approvedAt: "2026-01-02T03:04:00Z" };
   const sdlcApproval = { data: plan, dependencies: methodologyApproval, version: 1, approvedAt: "2026-01-02T03:04:00Z" };
   const selected = { id: 42, projectName: "Approved project", projectDescription: "Existing project" };
-  const values = new Map([["selectedIntelliSEProject", JSON.stringify(selected)], ["requirements_42", JSON.stringify(requirements)], ["approvedRequirements_42", JSON.stringify(requirements)], ["srsDraft_42", JSON.stringify({ content: srsContent, requirements: JSON.stringify(requirements) })], ["approvedSrs_42", JSON.stringify({ content: srsContent, requirements: JSON.stringify(requirements), version: 1, approvedAt: "2026-01-02T03:04:00Z" })], ["methodologyDraft_42", JSON.stringify({ data: methodology, dependencies })], ["approvedMethodology_42", JSON.stringify(methodologyApproval)], ["sdlcDraft_42", JSON.stringify(sdlcApproval)], ["approvedSdlc_42", JSON.stringify(sdlcApproval)]]);
+  const architectureContent = "# Architecture Overview\n\nA readable paragraph with **bold** emphasis and a very-long-unbroken-identifier-that-should-wrap-within-the-document-viewer.\n\n## Components\n\n1. Client\n2. Services\n\n| Area | Responsibility |\n| --- | --- |\n| API | Project operations |\n\n```js\nconst architecture = true;\n```";
+  const values = new Map([["selectedIntelliSEProject", JSON.stringify(selected)], ["requirements_42", JSON.stringify(requirements)], ["approvedRequirements_42", JSON.stringify(requirements)], ["srsDraft_42", JSON.stringify({ content: srsContent, requirements: JSON.stringify(requirements) })], ["approvedSrs_42", JSON.stringify({ content: srsContent, requirements: JSON.stringify(requirements), version: 1, approvedAt: "2026-01-02T03:04:00Z" })], ["approvedArchitecture_42", JSON.stringify({ data: architectureContent, version: 1, approvedAt: "2026-01-02T03:04:00Z" })], ["methodologyDraft_42", JSON.stringify({ data: methodology, dependencies })], ["approvedMethodology_42", JSON.stringify(methodologyApproval)], ["sdlcDraft_42", JSON.stringify(sdlcApproval)], ["approvedSdlc_42", JSON.stringify(sdlcApproval)]]);
   for (const diagram of diagrams) {
     values.set(`diagramDraft_42_${diagram.type}`, JSON.stringify({ srsContent, data: diagram.data }));
     values.set(`approvedDiagram_42_${diagram.type}`, JSON.stringify({ srsContent, data: diagram.data, version: 1, approvedAt: diagram.approvedAt }));
@@ -71,7 +72,7 @@ async function runWorkspaceWithApprovedProject() {
   const window = {
     IntelliSEProjectContextReady: Promise.resolve(selected),
     IntelliSERoutes: { dashboard: "/dashboard", login: "/login", requirements: "/requirements", srs: "/srs", diagrams: "/diagrams", methodology: "/methodology", sdlc: "/sdlc", projectUrl: (page, id) => `${page}?projectId=${id}` },
-    IntelliSEApi: { baseUrl: "http://localhost:5211", request: async endpoint => endpoint.endsWith("/requirements/versions/1") ? { versionNumber: 1, approvedAtUtc: "2026-01-02T03:04:00Z", requirements } : endpoint.endsWith("/requirements") ? { requirements, latestApprovedVersion: 1 } : endpoint.endsWith("/srs/versions/1") ? { versionNumber: 1, content: srsContent, approvedAtUtc: "2026-01-02T03:04:00Z", requirementsVersionNumber: 1 } : endpoint.endsWith("/srs") ? { isApproved: true, latestApprovedVersion: 1, draft: { content: srsContent, updatedAtUtc: "2026-01-02T03:04:00Z" } } : null },
+    IntelliSEApi: { baseUrl: "http://localhost:5211", request: async endpoint => endpoint.endsWith("/requirements/versions/1") ? { versionNumber: 1, approvedAtUtc: "2026-01-02T03:04:00Z", requirements } : endpoint.endsWith("/requirements") ? { requirements, latestApprovedVersion: 1 } : endpoint.endsWith("/srs/versions/1") ? { versionNumber: 1, content: srsContent, approvedAtUtc: "2026-01-02T03:04:00Z", requirementsVersionNumber: 1 } : endpoint.endsWith("/srs") ? { isApproved: true, latestApprovedVersion: 1, draft: { content: srsContent, updatedAtUtc: "2026-01-02T03:04:00Z" } } : endpoint.endsWith("/architecture") ? { isApproved: true, approvedArchitecture: { content: architectureContent, versionNumber: 1, approvedAtUtc: "2026-01-02T03:04:00Z" }, srsVersionNumber: 1 } : null },
     location: { pathname: "/pages/workspace/workspace.html", search: "?projectId=42", hash: "", href: "http://localhost/pages/workspace/workspace.html?projectId=42", reload() {} },
     history: { pushState() {} }, setTimeout, clearTimeout, addEventListener() {}
   };
@@ -121,16 +122,23 @@ test("valid project context finishes loading into the no-approved-deliverables s
   assert.equal(elements.get("workspaceErrorSection").hidden, true);
 });
 
-test("successful initialization hides loading, shows all eight outputs, and switches through every view", async () => {
+test("successful initialization hides loading, shows approved outputs, and switches through every view", async () => {
   const { elements, nav } = await runWorkspaceWithApprovedProject();
   assert.equal(elements.get("workspaceLoadingSection").hidden, true);
   assert.equal(elements.get("workspaceContent").hidden, false);
-  assert.equal(elements.get("workspaceApprovedCount").textContent, "8 of 8");
+  assert.equal(elements.get("workspaceApprovedCount").textContent, "9 of 9");
   for (const button of nav) {
     button.listeners.click();
     assert.equal(elements.get("workspaceOutputTitle").textContent.length > 0, true, `${button.dataset.output} title is present`);
     assert.equal(elements.get("workspaceOutputContent").children.length > 0, true, `${button.dataset.output} content rendered`);
   }
+  nav.find(button => button.dataset.output === "architecture").listeners.click();
+  const architecture = elements.get("workspaceOutputContent").children[0];
+  assert.equal(architecture.className, "workspace-document");
+  assert.match(architecture.innerHTML, /<h1>Architecture Overview<\/h1>/);
+  assert.match(architecture.innerHTML, /<ol>/);
+  assert.match(architecture.innerHTML, /markdown-table-scroll/);
+  assert.match(architecture.innerHTML, /markdown-code-scroll/);
 });
 
 test("the final SDLC navigation carries the project context", () => {
@@ -164,6 +172,7 @@ test("workspace uses the shared safe Markdown and diagram layout and zoom utilit
   assert.match(html, /shared\/utils\/markdown\.js/);
   assert.match(script, /IntelliSEDiagramViewer\.create/);
   assert.match(script, /IntelliSEMarkdown\.render/);
+  assert.match(script, /function renderArchitecture\(container, data\)/);
   assert.match(script, /workspaceDiagramFullscreenDialog/);
   assert.match(script, /window\.history\.pushState/);
   assert.match(script, /addEventListener\("popstate"/);
@@ -182,6 +191,9 @@ test("Project Outputs layout adapts for narrow screens", () => {
   assert.match(styles, /workspace-deliverables-grid/);
   assert.match(styles, /@media \(max-width: 980px\)/);
   assert.match(styles, /@media \(max-width: 520px\)/);
+  assert.match(styles, /workspace-layout[\s\S]*grid-template-columns: minmax\(220px, 270px\) minmax\(0, 1fr\)/);
+  assert.match(styles, /workspace-document \.markdown-code-scroll[\s\S]*overflow-x: auto/);
+  assert.match(styles, /@media \(max-width: 760px\)[\s\S]*workspace-sidebar \{ position: static/);
 });
 
 test("the local extensionless workspace route redirects with its project query and selected output", () => {

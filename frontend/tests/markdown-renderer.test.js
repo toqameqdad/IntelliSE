@@ -25,3 +25,11 @@ test("shared SRS Markdown escapes raw HTML and script payloads", () => {
     assert.match(html, /&lt;script&gt;/);
     assert.match(html, /&lt;img/);
 });
+
+test("shared Markdown keeps fenced code literal inside a dedicated scrollable block", () => {
+    const html = window.IntelliSEMarkdown.render("## Implementation\n\n```js\nconst value = '<script>';\n```\n\nA **readable** paragraph.");
+    assert.match(html, /<h2>Implementation<\/h2>/);
+    assert.match(html, /<pre class=\"markdown-code-scroll\"><code class=\"language-js\">/);
+    assert.match(html, /&lt;script&gt;/);
+    assert.match(html, /<p>A <strong>readable<\/strong> paragraph\.<\/p>/);
+});

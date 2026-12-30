@@ -3,16 +3,19 @@ const routes = {
     login: "/pages/auth/login.html",
     signup: "/pages/auth/signup.html",
     dashboard: "/pages/dashboard/dashboard.html",
+    approvals: "/pages/approvals/approvals.html",
+    exports: "/pages/exports/exports.html",
     createProject: "/pages/dashboard/create-project.html",
     requirements: "/pages/requirements/requirements-analysis.html",
     srs: "/pages/srs/srs.html",
+    architecture: "/pages/architecture/architecture.html",
     diagrams: "/pages/diagrams/diagrams.html",
     methodology: "/pages/methodology/methodology.html",
     sdlc: "/pages/sdlc/sdlc.html",
     isWorkflowPage(pathname) {
         const page = String(pathname ?? "").split("/").filter(Boolean).pop() || "";
         const pageName = page.toLowerCase().replace(/\.html$/i, "");
-        return ["requirements-analysis", "srs", "diagrams", "methodology", "sdlc"].includes(pageName);
+        return ["requirements-analysis", "srs", "architecture", "diagrams", "methodology", "sdlc"].includes(pageName);
     },
     isWorkspacePage(pathname) {
         const page = String(pathname ?? "").split("/").filter(Boolean).pop() || "";
@@ -30,11 +33,21 @@ const routes = {
         return `${routes.adminUserDetails}?userId=${encodeURIComponent(id)}`;
     },
     projectUrl(page, projectId) {
+        const requestedPage = typeof page === "string" ? page.trim() : "";
+        const knownPages = new Set([
+            routes.home, routes.login, routes.signup, routes.dashboard, routes.createProject,
+            routes.requirements, routes.srs, routes.architecture, routes.diagrams, routes.methodology,
+            routes.sdlc, routes.workspace, routes.account, routes.adminDashboard, routes.adminUserDetails
+        ].filter(Boolean).map(value => value.replace(/\.html$/i, "")));
+        const pagePath = requestedPage.split(/[?#]/, 1)[0];
+        if (!pagePath || /(?:^|\/)(?:undefined|null)(?:\/|$)/i.test(pagePath) || !knownPages.has(pagePath.replace(/\.html$/i, ""))) {
+            throw new TypeError("A valid IntelliSE page route is required.");
+        }
         const id = String(projectId ?? "");
         if (!/^\d+$/.test(id) || Number(id) < 1) {
             throw new TypeError("A valid project ID is required.");
         }
-        return `${page}?projectId=${encodeURIComponent(id)}`;
+        return `${pagePath}?projectId=${encodeURIComponent(id)}`;
     },
     loadProject(projectId, api = window.IntelliSEApi) {
         const id = String(projectId ?? "");

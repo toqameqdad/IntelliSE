@@ -41,6 +41,8 @@ class Requirement(BaseSchema):
     priority: Literal["must", "should"]
     rationale: str = Field(min_length=1)
     source: Literal["explicit", "inferred"]
+    feasibility: Literal["Feasible", "Conditionally Feasible", "Not Feasible"]
+    feasibility_reason: str = Field(min_length=1, max_length=1000)
 
 
 class RequirementsResult(BaseSchema):
@@ -155,6 +157,8 @@ class SRSRequirementInput(BaseSchema):
     priority: Literal["must", "should"]
     rationale: str = Field(min_length=1)
     source: Literal["explicit", "inferred"]
+    feasibility: Literal["Feasible", "Conditionally Feasible", "Not Feasible", "Not Assessed"] = "Not Assessed"
+    feasibility_reason: str = ""
 
 
 class SRSInput(BaseSchema):
@@ -261,12 +265,13 @@ class MethodologyRecommendationResult(BaseSchema):
         "Agile",
         "Waterfall",
         "Spiral",
+        "Hybrid",
     ]
     recommendation_reason: str = Field(min_length=1)
 
 
 class MethodologyCompatibilityInput(MethodologyInput):
-    recommended_methodology: Literal["Agile", "Waterfall", "Spiral"]
+    recommended_methodology: Literal["Agile", "Waterfall", "Spiral", "Hybrid"]
     selected_methodology: str = Field(min_length=1, max_length=100)
 
 
@@ -288,6 +293,61 @@ class MethodologyCompatibilityResult(BaseSchema):
                 "A warning is required for potentially incompatible methodologies"
             )
 
+        return self
+
+
+class ArchitectureInput(BaseSchema):
+    project_name: str = Field(min_length=1)
+    project_description: str = Field(min_length=1)
+    srs_content: str = Field(min_length=1)
+    approved_requirements: list[dict[str, Any]] = Field(min_length=1)
+
+
+class ArchitectureResult(BaseSchema):
+    architecture_overview: str = Field(min_length=1)
+    architecture_style_and_justification: str = Field(min_length=1)
+    system_components_and_responsibilities: str = Field(min_length=1)
+    technology_stack_and_justification: str = Field(min_length=1)
+    component_interactions_and_communication: str = Field(min_length=1)
+    data_architecture: str = Field(min_length=1)
+    deployment_architecture: str = Field(min_length=1)
+    security_and_scalability_considerations: str = Field(min_length=1)
+    key_architecture_decisions_and_trade_offs: str = Field(min_length=1)
+
+
+class HybridMethodologyInput(BaseSchema):
+    project_name: str = Field(min_length=1)
+    project_description: str = Field(min_length=1)
+    approved_srs: str = Field(min_length=1)
+
+
+class HybridMethodologyPhase(BaseSchema):
+    name: str = Field(min_length=1)
+    objectives: list[str] = Field(min_length=1)
+    development_activities: list[str] = Field(min_length=1)
+    methodology_practices: list[str] = Field(min_length=1)
+    deliverables: list[str] = Field(min_length=1)
+    review_and_approval_checkpoints: list[str] = Field(min_length=1)
+
+
+class HybridMethodologyResult(BaseSchema):
+    hybrid_justification: str = Field(min_length=1)
+    agile_practices_and_activities: str = Field(min_length=1)
+    waterfall_practices_and_phases: str = Field(min_length=1)
+    spiral_risk_analysis_appropriate: bool
+    spiral_risk_analysis_rationale: str = Field(min_length=1)
+    phases: list[HybridMethodologyPhase] = Field(min_length=2)
+    testing_and_integration_strategy: str = Field(min_length=1)
+    change_management_strategy: str = Field(min_length=1)
+    risk_identification_and_mitigation: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def require_justified_spiral_cycles(self):
+        if not self.spiral_risk_analysis_appropriate:
+            spiral_terms = ("spiral risk cycle", "spiral cycle")
+            for phase in self.phases:
+                if any(term in " ".join(phase.methodology_practices).casefold() for term in spiral_terms):
+                    raise ValueError("Spiral cycles must be omitted when marked inappropriate")
         return self
 
 
@@ -826,7 +886,7 @@ class ObjectDiagramResult(BaseSchema):
 class SDLCPlanInput(BaseSchema):
     project_name: str = Field(min_length=1)
     srs: SRSResult
-    approved_methodology: Literal["Agile", "Waterfall", "Spiral"]
+    approved_methodology: Literal["Agile", "Waterfall", "Spiral", "Hybrid"]
     project_duration_weeks: int | None = Field(default=None, ge=1)
 
 
@@ -841,7 +901,7 @@ class SDLCPhase(BaseSchema):
 
 
 class SDLCPlanResult(BaseSchema):
-    methodology: Literal["Agile", "Waterfall", "Spiral"]
+    methodology: Literal["Agile", "Waterfall", "Spiral", "Hybrid"]
     total_duration_weeks: int = Field(ge=1)
     phases: list[SDLCPhase] = Field(min_length=1)
 
@@ -860,7 +920,7 @@ class SDLCPhaseWeight(BaseSchema):
 
 
 class SDLCGeminiResponse(BaseSchema):
-    methodology: Literal["Agile", "Waterfall", "Spiral"]
+    methodology: Literal["Agile", "Waterfall", "Spiral", "Hybrid"]
     total_duration_weeks: int = Field(ge=1)
     phases: list[SDLCPhase] = Field(min_length=1)
     project_characteristics: list[str] = Field(

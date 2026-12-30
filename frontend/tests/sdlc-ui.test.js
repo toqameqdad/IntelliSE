@@ -27,4 +27,22 @@ test("phase editors use native accessible disclosures and retain all editable fi
   }
   assert.match(script, /createDurationField\(index\)/);
   assert.match(script, /expandedIndexes\.has\(index\)/);
+  assert.match(styles, /\.sdlc-phase-card\[open\] \.sdlc-phase-header/);
+  assert.match(styles, /\.sdlc-phase-header:focus-visible/);
+});
+
+test("phase editor fields use a balanced desktop, tablet, and mobile layout", () => {
+  assert.match(styles, /\.sdlc-phase-body > \.sdlc-phase-field:nth-child\(1\)[\s\S]*grid-column: span 6/);
+  assert.match(styles, /\.sdlc-phase-body > \.sdlc-phase-field:nth-child\(3\) \{ grid-column: span 8/);
+  assert.match(styles, /\.sdlc-phase-body > \.sdlc-phase-field:nth-child\(4\) \{ grid-column: span 4/);
+  assert.match(styles, /@media \(max-width: 760px\)[\s\S]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(styles, /@media \(max-width: 560px\)[\s\S]*grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(styles, /textarea:focus[\s\S]*box-shadow: 0 0 0 3px/);
+});
+
+test("phase editing and duration redistribution keep existing persistence and total rules", () => {
+  assert.match(script, /sdlcData\.phases\[phaseIndex\]\[field\][\s\S]*saveSdlc\(\)/);
+  assert.match(script, /input\.addEventListener\("change", \(\) => \{\s*redistributeDuration\(/);
+  assert.match(script, /if \(\s*total !== sdlcData\.totalDurationWeeks\s*\)/);
+  assert.match(script, /container\.replaceChildren\(\)/);
 });

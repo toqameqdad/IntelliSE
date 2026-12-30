@@ -23,6 +23,10 @@ def test_requirements_result():
                 "priority": "must",
                 "rationale": "This is a core system feature.",
                 "source": "explicit",
+                "feasibility": "Feasible",
+                "feasibilityReason": "The project can support this behavior with its application stack.",
+                "feasibility": "Feasible",
+                "feasibilityReason": "The application stack can support this workflow.",
             }
         ],
         "nonFunctionalRequirements": [
@@ -32,6 +36,10 @@ def test_requirements_result():
                 "priority": "should",
                 "rationale": "This improves system performance.",
                 "source": "explicit",
+                "feasibility": "Conditionally Feasible",
+                "feasibilityReason": "The production hosting capacity should be verified.",
+                "feasibility": "Conditionally Feasible",
+                "feasibilityReason": "The deployment capacity needs confirmation.",
             }
         ],
     })

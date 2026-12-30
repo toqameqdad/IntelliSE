@@ -1,6 +1,16 @@
 window.IntelliSEProjectContextReady.then(async project => {
     const requestedFixtureType = new URLSearchParams(window.location.search).get("diagram-fixture");
-    if (!project && !requestedFixtureType) return;
+    if (!project && !requestedFixtureType) {
+        const description = document.getElementById("diagramProjectDescription");
+        if (description) description.textContent = "Project information could not be loaded. Return to My Projects and open an accessible project.";
+        const loading = document.getElementById("diagramLoading");
+        if (loading) loading.hidden = true;
+        const error = document.getElementById("diagramError");
+        const errorMessage = document.getElementById("diagramErrorMessage");
+        if (errorMessage) errorMessage.textContent = window.IntelliSEProjectContextError?.message || "The selected project could not be verified.";
+        if (error) error.hidden = false;
+        return;
+    }
     (async function () {
     const $ = id => document.getElementById(id);
     const ns = "http://www.w3.org/2000/svg";
@@ -37,19 +47,19 @@ window.IntelliSEProjectContextReady.then(async project => {
 
     /* 2. Project Storage */
 
-    const storedProject = getStoredData(
-        "selectedIntelliSEProject", null
-    );
+    const selectedProject = project;
+    const projectId = selectedProject ? String(selectedProject.id) : null;
 
-    const selectedProject = storedProject
-        ? projects.find(project =>
-            String(project.id) === String(storedProject.id)
-        )
-        : null;
-
-    const projectId = selectedProject
-        ? String(selectedProject.id)
-        : null;
+    // Render the API-verified project context before loading workflow
+    // prerequisites. A missing approval baseline should show a gating message
+    // with the correct project details instead of leaving the page in its
+    // initial loading state.
+    if (selectedProject) {
+        const projectName = $("diagramProjectName");
+        const projectDescription = $("diagramProjectDescription");
+        if (projectName) projectName.textContent = selectedProject.projectName || selectedProject.name || "Untitled Project";
+        if (projectDescription) projectDescription.textContent = selectedProject.projectDescription || selectedProject.description || "No description available.";
+    }
 
     const approvedKey = `approvedSrs_${projectId}`;
     const draftKey = `srsDraft_${projectId}`;
@@ -197,6 +207,11 @@ window.IntelliSEProjectContextReady.then(async project => {
 
     function updateDiagramInterface() {
         const diagram = diagramTypes[currentDiagramIndex];
+        const continueArea = $("diagramContinueArea");
+        const continueLink = $("continueToMethodology");
+        const diagramsApproved = allDiagramsApproved();
+        continueArea.hidden = !diagramsApproved || !projectId;
+        if (projectId) continueLink.href = window.IntelliSERoutes.projectUrl(window.IntelliSERoutes.methodology, projectId);
 
         $("diagramTitle").textContent = diagram.title;
 
@@ -1615,7 +1630,10 @@ window.IntelliSEProjectContextReady.then(async project => {
         $("exportDiagramPdfButton").disabled = !diagramData;
 
         $("approveDiagramButton").textContent =
-            isApproved() ? "Continue" : "Approve & Continue";
+            isApproved() ? "Approved" : "Approve & Continue";
+        if (isApproved() && currentDiagramIndex < diagramTypes.length - 1) {
+            $("approveDiagramButton").textContent = "Continue to Next Diagram";
+        }
 
        if (
     currentDiagramIndex === diagramTypes.length - 1 &&
@@ -2168,7 +2186,8 @@ window.IntelliSEProjectContextReady.then(async project => {
     }
 
     if (allDiagramsApproved()) {
-        window.location.href = window.IntelliSERoutes.methodology;
+        $("diagramContinueArea").hidden = false;
+        $("continueToMethodology").href = window.IntelliSERoutes.projectUrl(window.IntelliSERoutes.methodology, projectId);
     }
 }
     /* 23. Initialize Events */
@@ -2314,6 +2333,29 @@ window.IntelliSEProjectContextReady.then(async project => {
         $("diagramLoading").hidden = true;
         $("diagramErrorMessage").textContent = error.message || "Unable to load the approved SRS for diagram generation.";
         $("diagramError").hidden = false;
+        return;
+    }
+
+    try {
+        const architecture = await api.request(`/api/projects/${encodeURIComponent(projectId)}/architecture`);
+        const legacyApprovedDiagram = diagramTypes.some((_, index) => Boolean(getStoredData(getApprovalKey(index), null)));
+        if (!architecture.isApproved && !legacyApprovedDiagram) {
+            $("diagramGenerationSection").hidden = true;
+            $("diagramEditorSection").hidden = true;
+            $("diagramLockedSection").hidden = false;
+            const heading = $("diagramLockedSection").querySelector("h2");
+            const paragraph = $("diagramLockedSection").querySelector("p");
+            if (heading) heading.textContent = "Architecture Approval Required";
+            if (paragraph) paragraph.textContent = "Approve Architecture Design before starting System Diagrams.";
+            const link = $("diagramLockedSection").querySelector("a");
+            if (link) { link.href = window.IntelliSERoutes.projectUrl(window.IntelliSERoutes.architecture, projectId); link.textContent = "Review Architecture Design"; }
+            return;
+        }
+    } catch (error) {
+        $("diagramGenerationSection").hidden = true;
+        $("diagramLockedSection").hidden = false;
+        const paragraph = $("diagramLockedSection").querySelector("p");
+        if (paragraph) paragraph.textContent = error.message || "Could not verify approved architecture.";
         return;
     }
 

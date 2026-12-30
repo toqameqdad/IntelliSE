@@ -249,3 +249,77 @@
   .workspace-page .workspace-project-summary { gap: 7px !important; }
   .workspace-page .workspace-summary-item { padding: 10px !important; }
 }
+
+/* Constrain every output view to the grid track and let documents wrap naturally. */
+.workspace-page,
+.workspace-page * { box-sizing: border-box; }
+.workspace-page .workspace-container,
+.workspace-page #workspaceContent,
+.workspace-page .workspace-layout,
+.workspace-page .workspace-sidebar,
+.workspace-page .workspace-output-panel,
+.workspace-page .workspace-output-header,
+.workspace-page .workspace-output-content { min-width: 0; max-width: 100%; }
+.workspace-page .workspace-layout { grid-template-columns: minmax(220px, 270px) minmax(0, 1fr) !important; gap: 16px !important; }
+.workspace-page .workspace-sidebar { width: 100%; max-width: 100%; overscroll-behavior: contain; }
+.workspace-page .workspace-output-panel { width: 100%; }
+.workspace-page .workspace-output-header > div { min-width: 0; }
+.workspace-page .workspace-output-information { min-width: 0; }
+.workspace-page .workspace-output-content { width: 100%; overflow-wrap: anywhere; word-break: normal; }
+.workspace-page .workspace-document {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 920px;
+  min-width: 0;
+  margin: 0 auto;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.workspace-page .workspace-document > :first-child { margin-top: 0; }
+.workspace-page .workspace-document > :last-child { margin-bottom: 0; }
+.workspace-page .workspace-document h1 { font-size: clamp(24px, 3vw, 30px); }
+.workspace-page .workspace-document h2 { margin-top: 30px; font-size: clamp(19px, 2.4vw, 22px); }
+.workspace-page .workspace-document h3 { margin-top: 23px; font-size: 17px; }
+.workspace-page .workspace-document p { margin: 0 0 15px; }
+.workspace-page .workspace-document ul,
+.workspace-page .workspace-document ol { margin: 0 0 17px; padding-left: 1.6em; }
+.workspace-page .workspace-document li { padding-left: 0.18em; }
+.workspace-page .workspace-document li + li { margin-top: 6px; }
+.workspace-page .workspace-document :not(pre) > code { overflow-wrap: anywhere; white-space: normal; }
+.workspace-page .workspace-document .markdown-code-scroll {
+  max-width: 100%;
+  margin: 0 0 18px;
+  padding: 15px 17px;
+  overflow-x: auto;
+  border: 1px solid #e8e2ed;
+  border-radius: 10px;
+  background: #f8f6fa;
+  color: #392d47;
+  font: 13px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre;
+  overscroll-behavior-x: contain;
+}
+.workspace-page .workspace-document .markdown-code-scroll code { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; white-space: inherit; }
+.workspace-page .workspace-document .markdown-table-scroll { width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+.workspace-page .workspace-document table { width: max-content; min-width: 100%; max-width: none; }
+.workspace-page .workspace-document th,
+.workspace-page .workspace-document td { overflow-wrap: anywhere; }
+.workspace-page .workspace-output-actions { position: static; }
+.workspace-document-metadata-note { box-sizing: border-box; width: 100%; }
+
+@media (max-width: 980px) and (min-width: 761px) {
+  .workspace-page .workspace-layout { grid-template-columns: minmax(185px, 215px) minmax(0, 1fr) !important; gap: 12px !important; }
+  .workspace-page .workspace-sidebar { padding: 15px !important; }
+  .workspace-page .workspace-output-panel { padding: 18px !important; }
+}
+@media (max-width: 760px) {
+  .workspace-page .workspace-layout { display: block; }
+  .workspace-page .workspace-sidebar { position: static; width: 100%; max-height: none; overflow: visible; margin-bottom: 12px; }
+  .workspace-page .workspace-output-navigation { max-width: 100%; }
+  .workspace-page .workspace-output-panel { min-width: 0; }
+  .workspace-page .workspace-output-actions { position: static; }
+  .workspace-page .workspace-document { padding: clamp(18px, 5vw, 28px); font-size: 14px; line-height: 1.7; }
+}

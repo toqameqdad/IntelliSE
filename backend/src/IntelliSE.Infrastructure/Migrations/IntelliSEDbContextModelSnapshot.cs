@@ -100,6 +100,9 @@ namespace IntelliSE.Infrastructure.Migrations
 
             modelBuilder.Entity("IntelliSE.Domain.Entities.Project", b =>
                 {
+                    b.Property<bool>("ArchitectureRequired")
+                        .HasColumnType("bit");
+
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
@@ -158,6 +161,20 @@ namespace IntelliSE.Infrastructure.Migrations
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Feasibility")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasDefaultValue("Not Assessed");
+
+                    b.Property<string>("FeasibilityReason")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasDefaultValue("");
 
                     b.Property<bool>("IsApproved")
                         .ValueGeneratedOnAdd()
@@ -316,6 +333,36 @@ namespace IntelliSE.Infrastructure.Migrations
                     b.ToTable("SrsVersions", (string)null);
                 });
 
+            modelBuilder.Entity("IntelliSE.Domain.Entities.ArchitectureDocument", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
+                    b.Property<string>("DraftContent").IsRequired().HasColumnType("nvarchar(max)");
+                    b.Property<int>("ProjectId").HasColumnType("int");
+                    b.Property<byte[]>("RowVersion").IsConcurrencyToken().IsRequired().ValueGeneratedOnAddOrUpdate().HasColumnType("rowversion");
+                    b.Property<int>("SrsVersionNumber").HasColumnType("int");
+                    b.Property<DateTime>("UpdatedAtUtc").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("ProjectId").IsUnique();
+                    b.ToTable("ArchitectureDocuments", (string)null);
+                });
+
+            modelBuilder.Entity("IntelliSE.Domain.Entities.ArchitectureVersion", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<DateTime>("ApprovedAtUtc").HasColumnType("datetime2");
+                    b.Property<int?>("ApprovedByUserId").HasColumnType("int");
+                    b.Property<int>("ArchitectureDocumentId").HasColumnType("int");
+                    b.Property<string>("Content").IsRequired().HasColumnType("nvarchar(max)");
+                    b.Property<int>("SrsVersionNumber").HasColumnType("int");
+                    b.Property<int>("VersionNumber").HasColumnType("int");
+                    b.HasKey("Id");
+                    b.HasIndex("ArchitectureDocumentId", "VersionNumber").IsUnique();
+                    b.ToTable("ArchitectureVersions", (string)null);
+                });
+
             modelBuilder.Entity("IntelliSE.Domain.Entities.User", b =>
                 {
                     b.Property<int>("Id")
@@ -464,6 +511,23 @@ namespace IntelliSE.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Document");
+                });
+
+            modelBuilder.Entity("IntelliSE.Domain.Entities.ArchitectureDocument", b =>
+                {
+                    b.HasOne("IntelliSE.Domain.Entities.Project", "Project").WithOne().HasForeignKey("IntelliSE.Domain.Entities.ArchitectureDocument", "ProjectId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("IntelliSE.Domain.Entities.ArchitectureVersion", b =>
+                {
+                    b.HasOne("IntelliSE.Domain.Entities.ArchitectureDocument", "Document").WithMany("Versions").HasForeignKey("ArchitectureDocumentId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                    b.Navigation("Document");
+                });
+
+            modelBuilder.Entity("IntelliSE.Domain.Entities.ArchitectureDocument", b =>
+                {
+                    b.Navigation("Versions");
                 });
 
             modelBuilder.Entity("IntelliSE.Domain.Entities.ClarificationRound", b =>

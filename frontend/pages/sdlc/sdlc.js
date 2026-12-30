@@ -280,6 +280,13 @@ window.IntelliSEProjectContextReady.then(project => {
             ["Engineering", 35],
             ["Evaluation", 20]
         ],
+        Hybrid: [
+            ["Governance and Requirements Baseline", 15],
+            ["Architecture and Risk Discovery", 15],
+            ["Iterative Feature Delivery", 30],
+            ["Integration and System Validation", 25],
+            ["Deployment and Transition", 15]
+        ],
 
         Custom: [
             ["Planning", 20],
@@ -291,6 +298,10 @@ window.IntelliSEProjectContextReady.then(project => {
     };
 
     function getPhaseStructure() {
+        if (getMethodologyName() === "Hybrid") {
+            const phases = dependencySnapshot?.data?.hybridPlan?.phases;
+            if (Array.isArray(phases) && phases.length >= 2) return phases.map(phase => [phase.name, 100 / phases.length]);
+        }
         return phaseStructures[getMethodologyName()] ||
             phaseStructures.Custom;
     }
@@ -572,6 +583,7 @@ window.IntelliSEProjectContextReady.then(project => {
                 : duration;
 
         const structure = getPhaseStructure();
+        const hybridPlan = getMethodologyName() === "Hybrid" ? dependencySnapshot?.data?.hybridPlan : null;
 
         const durations = allocateWeeks(
             totalDurationWeeks,
@@ -581,12 +593,16 @@ window.IntelliSEProjectContextReady.then(project => {
         return {
             methodology: getMethodologyName(),
             totalDurationWeeks,
+            ...(hybridPlan ? { hybridMethodologyPlan: clone(hybridPlan) } : {}),
 
-            phases: structure.map(([name], index) => ({
-                name,
-                ...getPhaseContent(name),
-                estimatedDurationWeeks: durations[index]
-            }))
+            phases: structure.map(([name], index) => {
+                const hybridPhase = hybridPlan?.phases?.find(phase => phase.name === name);
+                return {
+                    name,
+                    ...(hybridPhase ? { objectives: clone(hybridPhase.objectives), activities: clone(hybridPhase.developmentActivities), deliverables: clone(hybridPhase.deliverables), reviewCheckpoints: clone(hybridPhase.reviewAndApprovalCheckpoints) } : getPhaseContent(name)),
+                    estimatedDurationWeeks: durations[index]
+                };
+            })
         };
     }
 
@@ -963,7 +979,7 @@ window.IntelliSEProjectContextReady.then(project => {
         label
     ) {
         const wrapper = createElement(
-            "div", "sdlc-phase-field"
+            "div", `sdlc-phase-field sdlc-phase-field-${field}`
         );
 
         const fieldId =
@@ -1024,7 +1040,7 @@ window.IntelliSEProjectContextReady.then(project => {
         const label = createElement(
             "label",
             "",
-            "Estimated Duration (Weeks)"
+            "Estimated Duration"
         );
 
         label.htmlFor = fieldId;
@@ -1046,6 +1062,19 @@ window.IntelliSEProjectContextReady.then(project => {
                 .estimatedDurationWeeks
         );
 
+        const durationControl = createElement(
+            "div",
+            "sdlc-duration-control"
+        );
+        const durationUnit = createElement(
+            "span",
+            "sdlc-duration-unit",
+            "weeks"
+        );
+        input.setAttribute("aria-describedby", `${fieldId}-unit`);
+        durationUnit.id = `${fieldId}-unit`;
+        durationControl.append(input, durationUnit);
+
         input.disabled =
             isApproved() || isRedistributing;
 
@@ -1056,7 +1085,7 @@ window.IntelliSEProjectContextReady.then(project => {
             );
         });
 
-        wrapper.append(label, input);
+        wrapper.append(label, durationControl);
 
         return wrapper;
     }

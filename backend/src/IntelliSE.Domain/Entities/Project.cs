@@ -13,6 +13,7 @@ namespace IntelliSE.Domain.Entities
         public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAtUtc { get; set; }
         public string WorkflowState { get; set; } = "RequirementsDraft";
+        public bool ArchitectureRequired { get; set; }
         public string AnalysisFindingsJson { get; set; } = "{}";
         public User User { get; set; } = null!;
         public ICollection<Requirement> Requirements { get; set; } = new List<Requirement>();

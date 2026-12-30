@@ -2,7 +2,14 @@ window.IntelliSEProjectContextReady.then(async project => {
     const $ = id => document.getElementById(id);
     const api = window.IntelliSEApi;
     const id = project?.id;
-    if (!id || !api) return;
+    if (!id || !api) {
+        document.getElementById("srsRequirementsStatus").textContent = "Project unavailable";
+        document.getElementById("approvedRequirementsSummary").hidden = true;
+        document.getElementById("srsError").hidden = false;
+        document.getElementById("srsErrorMessage").textContent = "Project context or the authenticated API is unavailable. Reload the page and open this project again.";
+        document.getElementById("retrySrsButton").addEventListener("click", () => location.reload());
+        return;
+    }
     const endpoint = `/api/projects/${encodeURIComponent(id)}/srs`;
     const requestedRequirementsVersionId = Number(new URLSearchParams(location.search).get("requirementsVersionId")) || null;
     const state = { rowVersion: null, requirements: [], requirementsVersion: null, requirementsVersionId: null, approved: false, generating: false, saving: false, revision: 0, saveChain: Promise.resolve(), searchIndex: -1, versions: [], viewMode: "preview" };
@@ -10,6 +17,7 @@ window.IntelliSEProjectContextReady.then(async project => {
     const status = $("srsSaveStatus");
     const approvalMessage = $("srsApprovalMessage");
     const contentSection = $("srsDocumentSection");
+    const requirementsSummary = $("approvedRequirementsSummary");
 
     const renderMarkdown = markdown => window.IntelliSEMarkdown.render(markdown);
     function renderPreview() { $("srsPreviewPanel").innerHTML = renderMarkdown(editor.value); }
@@ -68,38 +76,67 @@ window.IntelliSEProjectContextReady.then(async project => {
     async function load() {
         $("srsProjectName").textContent = project.name || project.projectName || "Project";
         $("srsProjectDescription").textContent = project.description || project.projectDescription || "";
+        $("nextStageLink").href = window.IntelliSERoutes.projectUrl(window.IntelliSERoutes.architecture, project.id);
+        $("srsRequirementsStatus").textContent = "Checking approved requirements...";
+        requirementsSummary.hidden = true;
+        $("srsLockedSection").hidden = true;
+        $("srsGenerationSection").hidden = true;
+        $("srsError").hidden = true;
         try {
-            const result = await api.request(endpoint);
+            const requirementsUrl = requestedRequirementsVersionId
+                ? endpoint + "?requirementsVersionId=" + encodeURIComponent(requestedRequirementsVersionId)
+                : endpoint;
+            const result = await api.request(requirementsUrl);
             if (result.project) {
                 $("srsProjectName").textContent = result.project.name;
                 $("srsProjectDescription").textContent = result.project.description;
             }
-            state.requirements = result.requirements || [];
+            const approved = result.requirementsApproved === true;
+            if (!approved) {
+                state.requirements = [];
+                $("srsRequirementsStatus").textContent = "Requirements Not Approved";
+                $("srsLockedSection").hidden = false;
+                if (requestedRequirementsVersionId) throw new Error("The approved requirements version could not be verified for this project. Return to Requirements Analysis and check the approved baseline.");
+                contentSection.hidden = true;
+                return;
+            }
+            if (!Array.isArray(result.requirements) || result.requirements.length === 0) {
+                throw new Error("The approved requirements snapshot is empty or unavailable. SRS generation is blocked until it can be verified.");
+            }
+            if (requestedRequirementsVersionId && Number(result.requirementsVersionId) !== requestedRequirementsVersionId) {
+                throw new Error("The SRS API returned a different approved requirements version than the one selected. Reload Requirements Analysis and continue again.");
+            }
+            state.requirements = result.requirements;
             state.requirementsVersion = result.requirementsVersionNumber;
             state.requirementsVersionId = result.requirementsVersionId;
+            requirementsSummary.hidden = false;
             approvedRequirementSummary(state.requirements);
-            const approved = Boolean(result.requirementsApproved);
-            $("srsRequirementsStatus").textContent = approved ? `Requirements Approved · Version ${state.requirementsVersion}` : "Requirements Not Approved";
+            $("srsRequirementsStatus").textContent = "Requirements Approved - Version " + state.requirementsVersion;
             $("srsRequirementsStatus").classList.toggle("approved", approved);
-            $("srsLockedSection").hidden = approved;
-            $("srsGenerationSection").hidden = !approved;
-            $("srsError").hidden = true;
-            if (!approved) { contentSection.hidden = true; return; }
-            state.approved = Boolean(result.isApproved);
-            state.approvedVersion = result.latestApprovedVersion;
+            $("srsLockedSection").hidden = true;
+            $("srsGenerationSection").hidden = false;
             if (result.draft) {
+                state.approved = Boolean(result.isApproved);
+                state.approvedVersion = result.latestApprovedVersion;
                 showDocument({ ...result.draft, content: result.draft.content });
                 setStatus("Saved", "success");
                 updateCompatibilityCache({ content: result.draft.content, updatedAtUtc: result.draft.updatedAtUtc });
             } else {
+                state.approved = false;
+                state.approvedVersion = null;
                 contentSection.hidden = true;
                 $("generateSrsButton").disabled = false;
             }
             updateDocumentUi();
             await loadVersions();
         } catch (error) {
+            requirementsSummary.hidden = true;
+            $("srsLockedSection").hidden = true;
+            $("srsGenerationSection").hidden = true;
+            contentSection.hidden = true;
+            $("srsRequirementsStatus").textContent = "Unable to verify requirements";
             $("srsError").hidden = false;
-            $("srsErrorMessage").textContent = error.message || "Unable to load the saved SRS.";
+            $("srsErrorMessage").textContent = error.message || "Unable to load the approved requirements.";
         }
     }
     async function generate() {
@@ -291,5 +328,6 @@ window.IntelliSEProjectContextReady.then(async project => {
     const exportPdf = () => exportFile("pdf");
     $("exportSrsPdfButton").addEventListener("click", exportPdf);
     $("exportSrsDocxButton").addEventListener("click", exportDocx);
+    $("retrySrsButton").addEventListener("click", load);
     await load();
 });

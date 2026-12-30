@@ -13,6 +13,7 @@ test("approved requirements expose a Continue to SRS link bound to the persisted
     assert.match(script, /continueToSrs\.hidden = !isApproved\(\) \|\| !latestApprovedVersionId/);
     assert.match(script, /projectUrl\(window\.IntelliSERoutes\.srs, projectId\).*requirementsVersionId=/);
     assert.match(script, /latestApprovedVersionId = result\.latestApprovedVersionId/);
-    assert.match(script, /await refresh\(\); msg\("Requirements approved and versioned\."/);
+    assert.match(script, /const result = await window\.IntelliSEApi\.request\(`\$\{endpoint\}\/approve`[\s\S]*?updateFrom\(result\)/);
+    assert.match(script, /!isApproved\(\) \|\| !latestApprovedVersionId/);
     assert.match(controller, /latestApprovedVersionId = latestVersion\?\.Id/);
 });

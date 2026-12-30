@@ -64,6 +64,11 @@
 
     async function request(path, options = {}) {
         const method = (options.method || "GET").toUpperCase();
+        const { timeoutMs: _timeoutMs, ...fetchOptions } = options;
+        const timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0
+            ? options.timeoutMs
+            : requestTimeoutMs;
+        const requestSignal = options.signal || timeoutSignal(timeoutMs);
         const headers = new Headers(options.headers || {});
         headers.set("Accept", "application/json");
         if (options.body !== undefined) headers.set("Content-Type", "application/json");
@@ -75,17 +80,17 @@
         let response;
         try {
             response = await fetch(`${baseUrl}${path}`, {
-                ...options,
+                ...fetchOptions,
                 method,
                 headers,
                 credentials: "include",
-                signal: options.signal || timeoutSignal(requestTimeoutMs)
+                signal: requestSignal
             });
         } catch (error) {
             if (error?.name === "TimeoutError" || error?.name === "AbortError") {
                 throw new ApiError({ code: "timeout", message: "The request timed out. Please try again." });
             }
-            throw new ApiError({ code: "network", message: "Unable to connect to IntelliSE. Check that the backend is running." });
+            throw new ApiError({ code: error?.name === "TimeoutError" || error?.name === "AbortError" ? "timeout" : "network", message: error?.name === "TimeoutError" || error?.name === "AbortError" ? "The request timed out. Please retry." : "Unable to connect to IntelliSE. Check that the backend is running." });
         }
 
         const data = response.status === 204
