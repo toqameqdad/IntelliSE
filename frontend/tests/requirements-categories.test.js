@@ -69,6 +69,14 @@ test("draft, approval, and history requests retain the complete server-side proj
     assert.doesNotMatch(script, /selectedCategory[^\n]*body|body[^\n]*selectedCategory/);
 });
 
+test("approved requirements use the persisted baseline result across downstream workflow states", () => {
+    assert.match(script, /requirementsApproved = result\.requirementsApproved === true/);
+    assert.match(script, /const isApproved = \(\) => requirementsApproved/);
+    assert.match(script, /Approved · Version \$\{latestApprovedVersionNumber\}/);
+    assert.match(script, /Draft · Last approved Version \$\{latestApprovedVersionNumber\}/);
+    assert.doesNotMatch(script, /const isApproved = \(\) => state === "RequirementsApproved"/);
+});
+
 test("category labels and descriptions are plain English page content", () => {
     for (const english of ["Requirements Categories", "Functional Requirements", "Non-Functional Requirements", "Choose a category to review and manage its requirements.", "Features and services that the system should provide.", "Quality attributes and system constraints.", "requirements"]) {
         assert.ok(html.includes(english), `missing English UI text ${english}`);
@@ -86,6 +94,10 @@ test("counted headings and dynamically rendered labels use English UI text", () 
     assert.match(script, /No Functional Requirements Yet/);
     assert.match(script, /No Non-Functional Requirements Yet/);
     assert.match(script, /requirementDialogTitle"\)\.textContent = row \? "Edit Requirement" : "Add Requirement"/);
+    assert.match(script, /feasibility-badge/);
+    assert.match(script, /r\.feasibilityReason/);
+    assert.match(html, /id="requirementFeasibility"/);
+    assert.match(html, /id="requirementFeasibilityReason"/);
     assert.match(script, /data-user-content/);
     assert.match(script, /requirement-description" dir="auto">\$\{esc\(r\.description\)\}/);
 });

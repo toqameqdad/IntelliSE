@@ -56,7 +56,7 @@
             }
         },
         async getCurrentUser() {
-            return storeProfile(await window.IntelliSEApi.request("/api/auth/me"));
+            return storeProfile(await window.IntelliSEApi.request("/api/auth/me", { timeoutMs: 12_000 }));
         },
         async logout() {
             await window.IntelliSEApi.request("/api/auth/logout", { method: "POST" });

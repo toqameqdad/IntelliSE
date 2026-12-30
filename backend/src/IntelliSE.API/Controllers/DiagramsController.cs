@@ -46,7 +46,7 @@ public sealed class DiagramsController : ControllerBase
 
         var project = await _db.Projects.AsNoTracking().FirstOrDefaultAsync(x => x.Id == projectId && x.UserId == userId, ct);
         if (project is null) return NotFound();
-        if (project.WorkflowState != "SrsApproved") return Conflict(new { message = "Approve the current SRS before generating diagrams." });
+        if (project.WorkflowState is not ("SrsApproved" or "ArchitectureApproved" or "DiagramsApproved" or "MethodologyApproved" or "SdlcApproved")) return Conflict(new { message = "Approve the current SRS before generating diagrams." });
 
         var document = await _db.SrsDocuments.AsNoTracking().FirstOrDefaultAsync(x => x.ProjectId == projectId, ct);
         var approvedSrs = document is null
@@ -62,6 +62,13 @@ public sealed class DiagramsController : ControllerBase
             .FirstOrDefaultAsync(x => x.ProjectId == projectId && x.VersionNumber == approvedSrs.RequirementsVersionNumber, ct);
         if (requirementVersion is null) return Conflict(new { message = "The approved SRS requirements snapshot is unavailable." });
 
+        var latestRequirementVersion = await _db.RequirementVersions.AsNoTracking()
+            .Where(x => x.ProjectId == projectId).OrderByDescending(x => x.VersionNumber).FirstOrDefaultAsync(ct);
+        var currentRequirements = await _db.Requirements.AsNoTracking().Where(x => x.ProjectId == projectId).ToListAsync(ct);
+        if (latestRequirementVersion is null ||
+            !ApprovedRequirementsSnapshot.IsCurrentForProject(project, requirementVersion, latestRequirementVersion, currentRequirements))
+            return Conflict(new { message = "The approved requirements no longer match this SRS version." });
+
         JsonElement requirements;
         try
         {
@@ -73,15 +80,6 @@ public sealed class DiagramsController : ControllerBase
             _logger.LogError("Approved requirement snapshot is invalid. ProjectId={ProjectId} RequirementsVersion={RequirementsVersion}", projectId, approvedSrs.RequirementsVersionNumber);
             return Conflict(new { message = "The approved requirements snapshot is incomplete." });
         }
-
-        var currentCodes = await _db.Requirements.AsNoTracking().Where(x => x.ProjectId == projectId)
-            .Select(x => new { x.RequirementCode, x.IsApproved }).ToListAsync(ct);
-        var snapshotCodes = requirements.EnumerateArray()
-            .Select(x => (x.TryGetProperty("requirementCode", out var code) || x.TryGetProperty("RequirementCode", out code)) ? code.GetString() : null)
-            .Where(x => !string.IsNullOrWhiteSpace(x)).OrderBy(x => x, StringComparer.Ordinal).ToArray();
-        if (snapshotCodes.Length != requirements.GetArrayLength() || currentCodes.Count != snapshotCodes.Length ||
-            currentCodes.Any(x => !x.IsApproved) || !currentCodes.Select(x => x.RequirementCode).OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(snapshotCodes, StringComparer.Ordinal))
-            return Conflict(new { message = "The approved requirements no longer match this SRS version." });
 
         var aiBaseUrl = _configuration["Ai:BaseUrl"];
         var serviceKey = _configuration["Ai:InternalApiKey"];
@@ -95,6 +93,11 @@ public sealed class DiagramsController : ControllerBase
         var client = _clients.CreateClient("IntelliSE.AI");
         client.BaseAddress = baseUri;
         client.Timeout = TimeSpan.FromSeconds(270);
+        var architectureDocument = await _db.ArchitectureDocuments.AsNoTracking().FirstOrDefaultAsync(x => x.ProjectId == projectId, ct);
+        var architectureVersion = architectureDocument is null ? null : await _db.ArchitectureVersions.AsNoTracking().Where(x => x.ArchitectureDocumentId == architectureDocument.Id).OrderByDescending(x => x.VersionNumber).FirstOrDefaultAsync(ct);
+        var architectureContext = architectureDocument is not null && architectureVersion is not null && architectureVersion.SrsVersionNumber == approvedSrs.VersionNumber ? architectureVersion.Content : null;
+        if (project.ArchitectureRequired && architectureContext is null) return Conflict(new { message = "Approve the current architecture before generating diagrams." });
+        if (architectureDocument is not null && architectureContext is null) return Conflict(new { message = "Approve the current architecture before generating diagrams." });
         using var request = new HttpRequestMessage(HttpMethod.Post, route)
         {
             Content = JsonContent.Create(new
@@ -105,6 +108,7 @@ public sealed class DiagramsController : ControllerBase
                 requirementsVersionNumber = approvedSrs.RequirementsVersionNumber,
                 srsContent = approvedSrs.Content,
                 approvedRequirements = requirements
+                , approvedArchitecture = architectureContext
             })
         };
         request.Headers.Add("X-IntelliSE-Service-Key", serviceKey);

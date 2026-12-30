@@ -4627,6 +4627,21 @@ body.analysis-page {
   color: #956522;
 }
 
+.analysis-page .requirement-card-top { gap: 12px; flex-wrap: wrap; }
+.analysis-page .requirement-badges { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
+.analysis-page .feasibility-badge { display: inline-flex; align-items: center; border-radius: 20px; padding: 5px 10px; font-size: 12px; font-weight: 650; line-height: 1.25; }
+.analysis-page .feasibility-badge.feasible { background: #e7f5eb; color: #26733d; }
+.analysis-page .feasibility-badge.conditional { background: #fff3d6; color: #805600; }
+.analysis-page .feasibility-badge.not-feasible { background: #fde8e7; color: #a12d29; }
+.analysis-page .feasibility-badge.unassessed { background: #ececf0; color: #555763; }
+.analysis-page .feasibility-details { margin: 14px 0; color: #51465d; }
+.analysis-page .feasibility-details summary { cursor: pointer; font-weight: 600; }
+.analysis-page .feasibility-details p { margin: 8px 0 0; line-height: 1.6; unicode-bidi: plaintext; }
+@media (max-width: 520px) {
+  .analysis-page .requirement-badges { justify-content: flex-start; }
+  .analysis-page .feasibility-badge { white-space: normal; }
+}
+
 .analysis-page .requirement-source,
 .analysis-page .requirement-type {
   color: #756b80;
@@ -7916,6 +7931,10 @@ body.analysis-page {
 }
 
 /* Development Methodology */
+#hybridPlanSection { margin-top: 20px; }
+#hybridPlanSection pre { max-height: 420px; overflow: auto; padding: 16px; border: 1px solid #e8e1ed; border-radius: 10px; white-space: pre-wrap; font: inherit; line-height: 1.55; }
+#hybridPlanEditor { display: block; width: 100%; min-height: 360px; margin: 10px 0 16px; padding: 14px; border: 1px solid #d8c9e5; border-radius: 10px; font: 13px/1.55 ui-monospace, Consolas, monospace; }
+#hybridPlanEditor:focus-visible { outline: 3px solid rgba(122, 67, 165, .28); outline-offset: 2px; }
 
 .workspace-methodology-card {
   background: #f8f5fc;
@@ -10366,4 +10385,24 @@ body:not(.auth-page):not(.landing-page) .app-topbar a {
   body:not(.auth-page):not(.landing-page) .sidebar-logout {
     transition: none;
   }
+}
+
+.workflow-continue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 24px;
+  padding: 20px 22px;
+  border: 1px solid #ded9e8;
+  border-radius: 14px;
+  background: linear-gradient(115deg, #faf8fd, #fff);
+}
+.workflow-continue[hidden] { display: none; }
+.workflow-continue h3 { margin: 5px 0; color: #252b3a; font-size: 17px; }
+.workflow-continue p { margin: 0; color: #5e6879; font-size: 13px; line-height: 1.55; }
+.workflow-continue > a { flex: 0 0 auto; }
+@media (max-width: 600px) {
+  .workflow-continue { align-items: stretch; flex-direction: column; gap: 14px; padding: 17px; }
+  .workflow-continue > a { justify-content: center; width: 100%; text-align: center; }
 }

@@ -27,7 +27,7 @@
                 <div class="project-detail"><span>Project Name</span><h3 id="srsProjectName">Loading…</h3></div>
                 <div class="project-detail project-description-detail"><span>Project Description</span><p id="srsProjectDescription">Loading project information…</p></div>
             </div>
-            <div class="approved-requirements-summary">
+            <div id="approvedRequirementsSummary" class="approved-requirements-summary" hidden>
                 <div class="requirements-summary-card"><span>Functional Requirements</span><h3 id="srsFunctionalCount">0</h3></div>
                 <div class="requirements-summary-card"><span>Non-Functional Requirements</span><h3 id="srsNonFunctionalCount">0</h3></div>
             </div>
@@ -70,7 +70,7 @@
                     <button type="button" id="exportSrsDocxButton" class="srs-export-button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2.75h8l4.25 4.3v13.2A1.75 1.75 0 0 1 16.5 22h-10a1.75 1.75 0 0 1-1.75-1.75v-15A2.5 2.5 0 0 1 7.25 2.75H14v4.5h4.1M7.5 14.5h9M7.5 17.5h6"/><path d="m8 9 2.2 3L8 15m4.2-6 2.2 3-2.2 3"/></svg><span><strong>Export Word</strong><small>Editable .DOCX file</small></span></button>
                 </div>
             </section>
-            <div class="srs-actions"><button type="button" id="saveSrsDraftButton" class="secondary-button">Save Draft</button><button type="button" id="regenerateSrsButton" class="secondary-button">Regenerate SRS</button><button type="button" id="approveSrsButton" class="primary-button">Approve SRS</button><a id="nextStageLink" class="primary-button" href="/pages/diagrams/diagrams.html" hidden>Continue to Context Diagram</a></div>
+            <div class="srs-actions"><button type="button" id="saveSrsDraftButton" class="secondary-button">Save Draft</button><button type="button" id="regenerateSrsButton" class="secondary-button">Regenerate SRS</button><button type="button" id="approveSrsButton" class="primary-button">Approve SRS</button><a id="nextStageLink" class="primary-button" href="/pages/architecture/architecture.html" hidden>Continue to Architecture Design</a></div>
             <p id="srsApprovalMessage" class="approval-message" role="status" aria-live="polite"></p>
             <section id="srsApprovalConfirm" class="srs-inline-confirm" hidden><h3>Approve this SRS?</h3><p>Approval creates an immutable version and unlocks the next workflow stage.</p><div class="dialog-actions"><button id="cancelSrsApprovalButton" type="button" class="secondary-button">Review More</button><button id="confirmSrsApprovalButton" type="button" class="primary-button">Confirm Approval</button></div></section>
             <section id="srsRegenerateConfirm" class="srs-inline-confirm" hidden><h3>Replace the current draft?</h3><p>A newly generated draft replaces the current working document. Approved history remains available.</p><div class="dialog-actions"><button id="cancelSrsRegenerationButton" type="button" class="secondary-button">Cancel</button><button id="confirmSrsRegenerationButton" type="button" class="primary-button">Generate New Draft</button></div></section>
@@ -79,6 +79,6 @@
         <div class="srs-navigation"><a href="/pages/dashboard/dashboard.html" class="back-link">Back to Dashboard</a></div>
     </main>
     <footer class="footer"><p>© 2026 IntelliSE. All rights reserved.</p></footer>
-    <script src="/shared/utils/routes.js"></script><script src="/shared/services/api-client.js"></script><script src="/shared/services/auth-service.js"></script><script src="/shared/components/feedback.js"></script><script src="/shared/guards/auth-guard.js"></script><script src="/shared/guards/admin-guard.js"></script><script src="/shared/app.js"></script><script src="/pages/srs/srs.js"></script>
+    <script src="/shared/utils/routes.js"></script><script src="/shared/services/api-client.js"></script><script src="/shared/services/auth-service.js"></script><script src="/shared/components/feedback.js"></script><script src="/shared/guards/auth-guard.js"></script><script src="/shared/guards/admin-guard.js"></script><script src="/shared/app.js"></script><script src="/shared/utils/markdown.js"></script><script src="/pages/srs/srs.js"></script>
 </body>
 </html>

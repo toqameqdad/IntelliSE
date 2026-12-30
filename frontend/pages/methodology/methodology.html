@@ -62,6 +62,8 @@
                 SRS
             </a>
 
+            <a href="/pages/architecture/architecture.html" class="methodology-progress-item completed">Architecture Design</a>
+
             <a href="/pages/diagrams/diagrams.html"
                class="methodology-progress-item completed">
                 Diagrams
@@ -308,6 +310,12 @@
 
                     </label>
 
+                    <label class="methodology-option">
+                        <input type="radio" name="methodology" value="Hybrid">
+                        <div><h3>Hybrid</h3><p>Combine Agile, Waterfall, and risk-focused practices where each fits the project.</p></div>
+                        <span id="hybridRecommendedBadge" class="methodology-recommended-badge" hidden>Recommended</span>
+                    </label>
+
                     <!-- Other Methodology -->
 
                     <label class="methodology-option">
@@ -329,6 +337,15 @@
                     </label>
 
                 </fieldset>
+
+                <section id="hybridPlanSection" class="methodology-card" hidden aria-labelledby="hybridPlanHeading">
+                    <div class="methodology-card-header"><h2 id="hybridPlanHeading">Hybrid Methodology Plan</h2><span class="methodology-ai-badge">Project-specific plan</span></div>
+                    <p id="hybridPlanStatus" role="status">Generate a plan from the approved SRS.</p>
+                    <pre id="hybridPlanPreview" aria-live="polite"></pre>
+                    <label for="hybridPlanEditor">Edit the Hybrid plan (JSON)</label>
+                    <textarea id="hybridPlanEditor" rows="18" spellcheck="false" aria-describedby="hybridPlanStatus"></textarea>
+                    <div class="methodology-actions"><button id="generateHybridPlanButton" type="button" class="secondary-button">Generate Hybrid Plan</button><button id="saveHybridPlanButton" type="button" class="secondary-button">Save Hybrid Draft</button></div>
+                </section>
 
                 <!-- Custom Methodology -->
 

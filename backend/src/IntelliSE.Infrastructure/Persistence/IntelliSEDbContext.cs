@@ -17,6 +17,8 @@ public class IntelliSEDbContext : DbContext
     public DbSet<RequirementVersion> RequirementVersions => Set<RequirementVersion>();
     public DbSet<SrsDocument> SrsDocuments => Set<SrsDocument>();
     public DbSet<SrsVersion> SrsVersions => Set<SrsVersion>();
+    public DbSet<ArchitectureDocument> ArchitectureDocuments => Set<ArchitectureDocument>();
+    public DbSet<ArchitectureVersion> ArchitectureVersions => Set<ArchitectureVersion>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

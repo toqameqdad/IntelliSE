@@ -25,6 +25,8 @@ def api(monkeypatch):
         "generate_object_diagram",
         "recommend_methodology",
         "analyze_methodology_compatibility",
+		"generate_architecture",
+		"generate_hybrid_methodology",
 		"generate_sdlc_plan",
 		"redistribute_sdlc_duration",
     )
@@ -93,6 +95,7 @@ def test_legacy_routes_are_hidden_from_openapi(api):
     "path",
     [
         "/api/ai/requirements/clarify",
+        "/api/ai/methodology/hybrid/generate",
         "/generate-activity-diagram",
         "/generate-object-diagram",
     ],
@@ -137,6 +140,19 @@ def test_diagram_request_preserves_payload(api, monkeypatch):
     response = client.post("/api/ai/diagrams/context/generate", json=payload)
     assert response.status_code == 200, response.text
     assert captured["data"] == payload
+
+
+def test_diagram_request_adds_architecture_as_consistency_context(api, monkeypatch):
+    module, client = api
+    captured = {}
+    def fake_generate(source):
+        captured["source"] = source
+        return {"diagramType": "context", "system": {"id": "system", "name": "Example", "description": "System"}, "externalEntities": [], "dataFlows": []}
+    monkeypatch.setattr(module, "generate_context_diagram", fake_generate)
+    response = client.post("/api/ai/diagrams/context/generate", json={"srsContent": "Approved SRS", "approvedArchitecture": "API gateway and service boundary"})
+    assert response.status_code == 200
+    assert "Approved SRS" in captured["source"]
+    assert "API gateway and service boundary" in captured["source"]
 
 
 def test_requirement_coverage_rejects_nested_baseline_and_accepts_separate_baseline(api, monkeypatch):

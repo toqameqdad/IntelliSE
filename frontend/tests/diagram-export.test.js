@@ -25,6 +25,22 @@ test("diagram PDF export builds a valid one-page PDF containing the complete ren
     assert.ok(bytes.includes(0xff) && bytes.includes(0xd8));
 });
 
+test("PNG and PDF source dimensions preserve the fitted diagram aspect ratio at safe export sizes", () => {
+    const tall = exporter.getExportDimensions("-20 -80 500 1600");
+    assert.equal(tall.width, 1313);
+    assert.equal(tall.height, 4200);
+    assert.ok(Math.abs(tall.width / tall.height - 500 / 1600) < 0.001);
+
+    const wide = exporter.getExportDimensions("0 0 1800 600");
+    assert.equal(wide.width, 4200);
+    assert.equal(wide.height, 1400);
+    assert.ok(Math.abs(wide.width / wide.height - 3) < 0.001);
+
+    const small = exporter.getExportDimensions("0 0 200 100");
+    assert.deepEqual({ width: small.width, height: small.height }, { width: 600, height: 300 });
+    assert.throws(() => exporter.getExportDimensions("0 0 0 20"), /dimensions are invalid/);
+});
+
 test("PNG and direct PDF downloads consume the adaptive rendered SVG and enable with diagram data", () => {
     assert.match(html, /shared\/utils\/diagram-export\.js/);
     assert.match(diagrams, /\$\("exportDiagramPngButton"\)\.disabled = !diagramData/);
@@ -33,5 +49,21 @@ test("PNG and direct PDF downloads consume the adaptive rendered SVG and enable 
     assert.match(diagrams, /diagramExport\.createPngBlob\(svg\)/);
     assert.match(diagrams, /diagramExport\.createPdfBlob\(svg\)/);
     assert.match(diagrams, /diagramExport\.download\(blob, exportFilename\(format\)\)/);
+    assert.match(diagrams, /data-fit-view-box/);
+    assert.match(exporter.createCanvas.toString(), /data-fit-view-box/);
+    assert.match(exporter.createCanvas.toString(), /font-family/);
     assert.match(diagrams, /Preparing PDF/);
+});
+
+test("branch labels render above nodes and remain part of the exported full-bounds SVG", () => {
+    const nodeLayer = diagrams.indexOf("/* Diagram Elements */");
+    const labelLayer = diagrams.indexOf('data-diagram-label-layer');
+    const appendLabels = diagrams.indexOf("svg.appendChild(labelLayer)");
+    assert.ok(nodeLayer >= 0 && labelLayer > nodeLayer && appendLabels > labelLayer);
+    assert.match(diagrams, /layout\.positionActivityBranchLabels\(/);
+    assert.match(diagrams, /data-fit-view-box/);
+    assert.match(diagrams, /function getDiagramBounds\(data\)[\s\S]*?const point = edge\.layoutLabel \|\| route\.labelPoint/);
+    const exporterSource = fs.readFileSync(path.join(root, "frontend/shared/utils/diagram-export.js"), "utf8");
+    assert.match(exporterSource, /svg\.cloneNode\(true\)/);
+    assert.match(exporterSource, /data-fit-view-box/);
 });

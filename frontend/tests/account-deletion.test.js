@@ -20,6 +20,20 @@ test("account settings explains permanent data removal and requires password-con
     assert.match(script, /submit\.disabled = true/);
 });
 
+test("account settings uses a responsive page-scoped design and keeps email immutable", () => {
+    const html = read("frontend/pages/account/account-settings.html");
+    const styles = read("frontend/pages/account/account-settings.css");
+    assert.match(html, /account-settings\.css/);
+    assert.match(html, /id="accountEmail" readonly/);
+    assert.match(html, /id="emailHelper"/);
+    assert.match(html, /aria-labelledby="deleteDialogTitle" aria-describedby="deleteDialogDescription"/);
+    assert.match(styles, /\.account-settings-page \.account-profile-form \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+    assert.match(styles, /input:focus[\s\S]*box-shadow: 0 0 0 3px/);
+    assert.match(styles, /input\[readonly\]/);
+    assert.match(styles, /@media \(max-width: 700px\)[\s\S]*grid-template-columns: minmax\(0, 1fr\)/);
+    assert.match(styles, /account-delete-dialog \{[\s\S]*max-height: min\(88vh, 700px\)/);
+});
+
 test("admin users have a named confirmation dialog and deletion refreshes the list", () => {
     const html = read("frontend/pages/admin/admin-dashboard.html");
     const script = read("frontend/pages/admin/admin-dashboard.js");

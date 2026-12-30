@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/shared/styles/design-tokens.css">
     <link rel="stylesheet" href="/shared/styles/app.css">
     <link rel="stylesheet" href="/shared/styles/auth-feedback.css">
+    <link rel="stylesheet" href="/pages/workspace/workspace.css">
 </head>
 
 <body class="workspace-page">
@@ -46,6 +47,21 @@
 
         </section>
 
+        <section id="workspaceLoadingSection" class="workspace-loading-card" role="status">
+            <span class="workspace-loading-indicator" aria-hidden="true"></span>
+            <div>
+                <h2>Loading approved deliverables</h2>
+                <p>Checking this project's approval state and available outputs.</p>
+            </div>
+        </section>
+
+        <section id="workspaceEmptySection" class="workspace-empty" role="status" hidden>
+            <span class="workspace-empty-mark" aria-hidden="true">◇</span>
+            <h2>No approved deliverables yet</h2>
+            <p>This project does not have released outputs available in this workspace.</p>
+            <a href="/pages/dashboard/dashboard.html" class="workspace-primary-button">Return to My Projects</a>
+        </section>
+
 
         <!-- Locked Workspace -->
 
@@ -64,10 +80,15 @@
                 approved before accessing the workspace.
             </p>
 
-            <a href="/pages/dashboard/dashboard.html"
+            <p id="workspaceLockedReason" class="workspace-locked-reason">
+                Checking the project's approved outputs.
+            </p>
+
+            <a id="workspaceNextStageLink"
+               href="/pages/dashboard/dashboard.html"
                class="workspace-primary-button">
 
-                Back to Dashboard
+                Return to My Projects
 
             </a>
 
@@ -116,7 +137,7 @@
                         <span>Approved Outputs</span>
 
                         <strong id="workspaceApprovedCount">
-                            0 / 8
+                            0 of 8
                         </strong>
 
                     </div>
@@ -153,6 +174,11 @@
                     </div>
 
                     <div class="workspace-summary-item">
+                        <span>Approval Status</span>
+                        <strong id="workspaceApprovalStatus">—</strong>
+                    </div>
+
+                    <div class="workspace-summary-item">
                         <span>Approval Date</span>
                         <strong id="workspaceApprovalDate">—</strong>
                     </div>
@@ -165,31 +191,16 @@
                 <span>✓ Requirements</span><i></i><span>✓ SRS</span><i></i><span>✓ Diagrams</span><i></i><span>✓ Methodology</span><i></i><span>✓ SDLC Plan</span>
             </nav>
 
-
-            <!-- Download Full Project -->
-
-            <section class="workspace-download-card">
-
-                <div>
-
-                    <h2>Download Your Project</h2>
-
-                    <p>
-                        Download the latest approved versions
-                        of all project outputs in one ZIP archive.
-                    </p>
-
+            <section class="workspace-deliverables-section" aria-labelledby="workspaceDeliverablesHeading">
+                <div class="workspace-deliverables-heading">
+                    <div>
+                        <span class="workspace-label">FINAL PROJECT PACKAGE</span>
+                        <h2 id="workspaceDeliverablesHeading">Approved deliverables</h2>
+                        <p>Review released project outputs and download the formats available for each one.</p>
+                    </div>
+                    <span id="workspaceDeliverablesCount" class="workspace-deliverables-count">0 available</span>
                 </div>
-
-                <button type="button"
-                        id="downloadFullProjectButton"
-                        class="workspace-download-button"
-                        disabled>
-
-                    Download Full Project (ZIP)
-
-                </button>
-
+                <div id="workspaceDeliverablesGrid" class="workspace-deliverables-grid"></div>
             </section>
 
 
@@ -218,7 +229,7 @@
 
                     <h2>Project Outputs</h2>
 
-                    <p>8 approved outputs</p>
+                    <p id="workspaceSidebarCount">Approved project outputs</p>
 
                     <nav class="workspace-output-navigation"
                          aria-label="Project outputs">
@@ -227,7 +238,7 @@
                                 class="workspace-nav-item active"
                                 data-output="requirements">
 
-                            <span>01</span>
+                            <span aria-hidden="true">▤</span>
                             Requirements
 
                         </button>
@@ -236,16 +247,21 @@
                                 class="workspace-nav-item"
                                 data-output="srs">
 
-                            <span>02</span>
+                            <span aria-hidden="true">▧</span>
                             SRS Document
 
+                        </button>
+
+                        <button type="button" class="workspace-nav-item" data-output="architecture" hidden>
+                            <span aria-hidden="true">⌂</span>
+                            Architecture Design
                         </button>
 
                         <button type="button"
                                 class="workspace-nav-item"
                                 data-output="context">
 
-                            <span>03</span>
+                            <span aria-hidden="true">◎</span>
                             Context Diagram
 
                         </button>
@@ -254,7 +270,7 @@
                                 class="workspace-nav-item"
                                 data-output="useCase">
 
-                            <span>04</span>
+                            <span aria-hidden="true">◉</span>
                             Use Case Diagram
 
                         </button>
@@ -263,7 +279,7 @@
                                 class="workspace-nav-item"
                                 data-output="activity">
 
-                            <span>05</span>
+                            <span aria-hidden="true">↳</span>
                             Activity Diagram
 
                         </button>
@@ -272,7 +288,7 @@
                                 class="workspace-nav-item"
                                 data-output="object">
 
-                            <span>06</span>
+                            <span aria-hidden="true">▦</span>
                             Object Diagram
 
                         </button>
@@ -281,7 +297,7 @@
                                 class="workspace-nav-item"
                                 data-output="methodology">
 
-                            <span>07</span>
+                            <span aria-hidden="true">◈</span>
                             Development Methodology
 
                         </button>
@@ -290,7 +306,7 @@
                                 class="workspace-nav-item"
                                 data-output="sdlc">
 
-                            <span>08</span>
+                            <span aria-hidden="true">◷</span>
                             SDLC Plan
 
                         </button>
@@ -302,7 +318,7 @@
 
                 <!-- Output Viewer -->
 
-                <section class="workspace-output-panel">
+                <section class="workspace-output-panel" aria-labelledby="workspaceOutputTitle">
 
                     <div class="workspace-output-header">
 
@@ -343,7 +359,7 @@
 
                             <span>Approval Date</span>
 
-                            <strong id="workspaceApprovalDate">
+                            <strong id="workspaceCurrentOutputApprovalDate">
                                 —
                             </strong>
 
@@ -417,14 +433,7 @@
 
                     </div>
 
-                    <p id="workspaceExportMessage"
-                       class="workspace-export-message"
-                       role="status">
-
-                        Export will be available after
-                        service integration.
-
-                    </p>
+                    <p id="workspaceExportMessage" class="workspace-export-message" role="status"></p>
 
                 </section>
 
@@ -452,6 +461,7 @@
                 Back to Dashboard
 
             </a>
+            <button id="workspaceRetryButton" type="button" class="workspace-secondary-button">Try again</button>
 
         </section>
 
@@ -497,6 +507,14 @@
 
     </dialog>
 
+    <dialog id="workspaceDiagramFullscreenDialog" class="workspace-diagram-dialog" aria-label="Fullscreen approved diagram">
+        <div class="workspace-dialog-header">
+            <h2 id="workspaceDiagramFullscreenTitle">Approved diagram</h2>
+            <button type="button" id="closeWorkspaceDiagramFullscreen" class="workspace-close-button" aria-label="Close fullscreen diagram">&times;</button>
+        </div>
+        <div id="workspaceDiagramFullscreenContent" class="workspace-diagram-fullscreen-content"></div>
+    </dialog>
+
 
     <!-- Version Preview Dialog -->
 
@@ -539,6 +557,11 @@
     <script src="/shared/services/api-client.js"></script>
     <script src="/shared/services/auth-service.js"></script>
     <script src="/shared/components/feedback.js"></script>
+    <script src="/shared/utils/markdown.js"></script>
+    <script src="/shared/utils/diagram-export.js"></script>
+    <script src="/shared/utils/diagram-layout.js"></script>
+    <script src="/shared/utils/diagram-zoom.js"></script>
+    <script src="/shared/components/diagram-viewer.js"></script>
     <script src="/shared/guards/auth-guard.js"></script>
     <script src="/shared/guards/admin-guard.js"></script>
     <script src="/shared/app.js"></script>

@@ -53,19 +53,29 @@
         return concatBytes(chunks);
     }
 
-    async function createCanvas(svg, options = {}) {
-        if (!svg) throw new Error("The diagram is not available for export.");
-        const clone = svg.cloneNode(true);
-        const values = String(clone.getAttribute("viewBox") || "0 0 800 480").trim().split(/[ ,]+/).map(Number);
+    function getExportDimensions(viewBox, options = {}) {
+        const values = String(viewBox || "0 0 800 480").trim().split(/[ ,]+/).map(Number);
         const [, , viewWidth, viewHeight] = values;
         if (![viewWidth, viewHeight].every(value => Number.isFinite(value) && value > 0)) throw new Error("The diagram dimensions are invalid.");
         const maxPixels = options.maxPixels || 4200;
-        const ratio = Math.min(3, maxPixels / Math.max(viewWidth, viewHeight));
-        const width = Math.max(1, Math.round(viewWidth * ratio));
-        const height = Math.max(1, Math.round(viewHeight * ratio));
+        const maxScale = options.maxScale || 3;
+        const ratio = Math.min(maxScale, maxPixels / Math.max(viewWidth, viewHeight));
+        return { width: Math.max(1, Math.round(viewWidth * ratio)), height: Math.max(1, Math.round(viewHeight * ratio)), ratio };
+    }
+
+    async function createCanvas(svg, options = {}) {
+        if (!svg) throw new Error("The diagram is not available for export.");
+        const clone = svg.cloneNode(true);
+        if (clone.hasAttribute("data-fit-view-box")) clone.setAttribute("viewBox", clone.getAttribute("data-fit-view-box"));
+        const dimensions = getExportDimensions(clone.getAttribute("viewBox"), options);
+        const { width, height } = dimensions;
         clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
         clone.setAttribute("width", String(width));
         clone.setAttribute("height", String(height));
+        // SVG is rendered as a standalone image during export, so page-level
+        // typography does not cascade into it. Keep the canvas typography in
+        // the exported PNG and PDF by setting the font on the SVG root.
+        clone.setAttribute("font-family", 'Inter, "Segoe UI", Arial, sans-serif');
         clone.style.width = `${width}px`;
         clone.style.height = `${height}px`;
         const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml;charset=utf-8" });
@@ -114,5 +124,5 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    return { buildImagePdf, createCanvas, createPngBlob, createPdfBlob, download };
+    return { buildImagePdf, getExportDimensions, createCanvas, createPngBlob, createPdfBlob, download };
 });

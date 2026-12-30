@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using IntelliSE.Domain.Entities;
 using IntelliSE.Domain.Enums;
+using IntelliSE.API.Services;
 using IntelliSE.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -244,6 +245,7 @@ public sealed class RequirementsController : ControllerBase
         if (item.Type != updatedType) item.RequirementCode = await NextCode(projectId, request.Type, ct);
         item.Description = request.Description.Trim(); item.Type = updatedType; item.Priority = ParsePriority(request.Priority);
         item.Source = request.Source.Trim(); item.Rationale = request.Rationale.Trim(); item.UpdatedAtUtc = DateTime.UtcNow;
+        if (request.Feasibility is not null) { item.Feasibility = request.Feasibility; item.FeasibilityReason = request.FeasibilityReason?.Trim() ?? ""; }
         await _db.SaveChangesAsync(ct); return Ok(ToDto(item));
     }
 
@@ -272,6 +274,19 @@ public sealed class RequirementsController : ControllerBase
         var pending = await _db.ClarificationRounds.AnyAsync(x => x.ProjectId == projectId && x.Status == "PendingAnswers", ct);
         if (rows.Count == 0 || pending || rows.Any(x => string.IsNullOrWhiteSpace(x.Description) || string.IsNullOrWhiteSpace(x.Source) || string.IsNullOrWhiteSpace(x.Rationale)))
             return Conflict(new { message = "Requirements need valid content and all clarification questions must be answered before approval." });
+        var latestVersion = await _db.RequirementVersions.AsNoTracking()
+            .Where(x => x.ProjectId == projectId)
+            .OrderByDescending(x => x.VersionNumber)
+            .FirstOrDefaultAsync(ct);
+        if (latestVersion is not null &&
+            ApprovedRequirementsSnapshot.IsCurrentForProject(project, latestVersion, latestVersion, rows))
+        {
+            // Approval is idempotent for an unchanged approved baseline. A
+            // retry returns the persisted version instead of creating a second
+            // immutable record for the same requirements.
+            await tx.CommitAsync(ct);
+            return Ok(await BuildResult(project, ct));
+        }
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var nextVersion = (await _db.RequirementVersions.Where(x => x.ProjectId == projectId).Select(x => (int?)x.VersionNumber).MaxAsync(ct) ?? 0) + 1;
         var snapshot = rows.Select(x => ToDto(x) with { Status = "Approved" }).ToList();
@@ -279,7 +294,11 @@ public sealed class RequirementsController : ControllerBase
         foreach (var item in rows) { item.IsApproved = true; item.Status = "Approved"; }
         project.WorkflowState = "RequirementsApproved"; project.UpdatedAtUtc = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
-        return Ok(await GetVersion(projectId, nextVersion, ct));
+        // Return the same authoritative view model used by GET. The immutable
+        // version record is the write result, while BuildResult also verifies
+        // its association with the current requirement rows and exposes the
+        // persisted version ID used by SRS generation.
+        return Ok(await BuildResult(project, ct));
     }
 
     [HttpGet("versions")]
@@ -309,9 +328,12 @@ public sealed class RequirementsController : ControllerBase
         var requirements = rows.Select(ToDto).ToList();
         var rounds = await _db.ClarificationRounds.AsNoTracking().Where(x => x.ProjectId == project.Id).OrderBy(x => x.RoundNumber)
             .Select(x => new { x.Id, x.RoundNumber, x.Status, questions = x.Questions.OrderBy(q => q.Id).Select(q => new { q.Id, q.Question, q.Reason, q.RelatedArea, q.Answer }) }).ToListAsync(ct);
-        var latestVersion = await _db.RequirementVersions.AsNoTracking().Where(x => x.ProjectId == project.Id).OrderByDescending(x => x.VersionNumber).Select(x => new { x.Id, x.VersionNumber }).FirstOrDefaultAsync(ct);
+        var latestVersion = await _db.RequirementVersions.AsNoTracking().Where(x => x.ProjectId == project.Id).OrderByDescending(x => x.VersionNumber).FirstOrDefaultAsync(ct);
+        var hasPendingAnswers = rounds.Any(round => round.Status == "PendingAnswers");
+        var requirementsApproved = latestVersion is not null && !hasPendingAnswers &&
+            ApprovedRequirementsSnapshot.IsCurrentForProject(project, latestVersion, latestVersion, rows);
         var workflowState = project.WorkflowState == "SrsApproved" ? "RequirementsApproved" : project.WorkflowState;
-        return new { projectId = project.Id, projectName = project.Name, projectDescription = project.Description, workflowState, analysisFindings = JsonSerializer.Deserialize<JsonElement>(project.AnalysisFindingsJson), requirements, clarificationRounds = rounds, latestApprovedVersion = latestVersion?.VersionNumber, latestApprovedVersionId = latestVersion?.Id };
+        return new { projectId = project.Id, projectName = project.Name, projectDescription = project.Description, workflowState, requirementsApproved, analysisFindings = JsonSerializer.Deserialize<JsonElement>(project.AnalysisFindingsJson), requirements, clarificationRounds = rounds, latestApprovedVersion = latestVersion?.VersionNumber, latestApprovedVersionId = latestVersion?.Id };
     }
 
     private async Task<object?> GetVersion(int projectId, int version, CancellationToken ct)
@@ -338,8 +360,8 @@ public sealed class RequirementsController : ControllerBase
     private async Task PersistGeneratedRequirements(Project project, GeneratedRequirements result, CancellationToken ct)
     {
         var rows = new List<Requirement>();
-        rows.AddRange(result.FunctionalRequirements.Select((r, i) => new Requirement { ProjectId = project.Id, RequirementCode = $"FR-{i + 1:000}", Type = RequirementType.Functional, Description = r.Description, Priority = ParsePriority(r.Priority), Source = r.Source, Rationale = r.Rationale }));
-        rows.AddRange(result.NonFunctionalRequirements.Select((r, i) => new Requirement { ProjectId = project.Id, RequirementCode = $"NFR-{i + 1:000}", Type = RequirementType.NonFunctional, Description = r.Description, Priority = ParsePriority(r.Priority), Source = r.Source, Rationale = r.Rationale }));
+        rows.AddRange(result.FunctionalRequirements.Select((r, i) => new Requirement { ProjectId = project.Id, RequirementCode = $"FR-{i + 1:000}", Type = RequirementType.Functional, Description = r.Description, Priority = ParsePriority(r.Priority), Source = r.Source, Rationale = r.Rationale, Feasibility = r.Feasibility, FeasibilityReason = r.FeasibilityReason }));
+        rows.AddRange(result.NonFunctionalRequirements.Select((r, i) => new Requirement { ProjectId = project.Id, RequirementCode = $"NFR-{i + 1:000}", Type = RequirementType.NonFunctional, Description = r.Description, Priority = ParsePriority(r.Priority), Source = r.Source, Rationale = r.Rationale, Feasibility = r.Feasibility, FeasibilityReason = r.FeasibilityReason }));
         if (rows.Count == 0)
             throw new AiUnavailableException(502, "The AI service returned no requirements.", "InvalidResponse");
 
@@ -485,20 +507,30 @@ public sealed class RequirementsController : ControllerBase
         }
     }
 
-    private static bool Valid(RequirementEditRequest r) => r.Description?.Trim().Length is > 0 and <= 4000 && r.Source?.Trim().Length is > 0 and <= 1000 && r.Rationale?.Trim().Length is > 0 and <= 4000 && r.Type is "Functional" or "Non-Functional" && r.Priority is "Must" or "Should";
-    private IActionResult InvalidRequirement() => BadRequest(new { errors = new Dictionary<string, string[]> { ["requirement"] = ["Description, source and rationale are required; type or priority is invalid."] } });
-    private static Requirement Map(RequirementEditRequest r, int projectId, string code) => new() { ProjectId = projectId, RequirementCode = code, Description = r.Description.Trim(), Type = ParseType(r.Type), Priority = ParsePriority(r.Priority), Source = r.Source.Trim(), Rationale = r.Rationale.Trim() };
+    private static bool Valid(RequirementEditRequest r) =>
+        r.Description?.Trim().Length is > 0 and <= 4000 &&
+        r.Source?.Trim().Length is > 0 and <= 1000 &&
+        r.Rationale?.Trim().Length is > 0 and <= 4000 &&
+        (r.Type is "Functional" or "Non-Functional") &&
+        (r.Priority is "Must" or "Should") && ValidFeasibility(r);
+    private static bool ValidFeasibility(RequirementEditRequest r) => r.Feasibility is null ||
+        ((r.Feasibility is "Feasible" or "Conditionally Feasible" or "Not Feasible" or "Not Assessed") &&
+         (r.Feasibility == "Not Assessed"
+             ? (r.FeasibilityReason?.Trim().Length ?? 0) <= 1000
+             : r.FeasibilityReason?.Trim().Length is > 0 and <= 1000));
+    private IActionResult InvalidRequirement() => BadRequest(new { errors = new Dictionary<string, string[]> { ["requirement"] = ["Requirement fields must be valid. Assessed feasibility values require a justification."] } });
+    private static Requirement Map(RequirementEditRequest r, int projectId, string code) => new() { ProjectId = projectId, RequirementCode = code, Description = r.Description.Trim(), Type = ParseType(r.Type), Priority = ParsePriority(r.Priority), Source = r.Source.Trim(), Rationale = r.Rationale.Trim(), Feasibility = r.Feasibility ?? "Not Assessed", FeasibilityReason = r.FeasibilityReason?.Trim() ?? "" };
     private static RequirementType ParseType(string type) => type == "Functional" ? RequirementType.Functional : RequirementType.NonFunctional;
     private static RequirementPriority ParsePriority(string priority) => priority.Equals("Must", StringComparison.OrdinalIgnoreCase) ? RequirementPriority.Must : RequirementPriority.Should;
-    private static RequirementDto ToDto(Requirement x) => new(x.Id, x.RequirementCode, x.Description, x.Type == RequirementType.Functional ? "Functional" : "Non-Functional", x.Priority == RequirementPriority.Must ? "Must" : "Should", x.Source, x.Rationale, x.Status);
+    private static RequirementDto ToDto(Requirement x) => new(x.Id, x.RequirementCode, x.Description, x.Type == RequirementType.Functional ? "Functional" : "Non-Functional", x.Priority == RequirementPriority.Must ? "Must" : "Should", x.Source, x.Rationale, x.Status, x.Feasibility, x.FeasibilityReason);
     private async Task<string> NextCode(int projectId, string type, CancellationToken ct)
     {
         var prefix = type == "Functional" ? "FR" : "NFR"; var codes = await _db.Requirements.Where(x => x.ProjectId == projectId && x.RequirementCode.StartsWith(prefix + "-")).Select(x => x.RequirementCode).ToListAsync(ct);
         var max = codes.Select(x => int.TryParse(x[(prefix.Length + 1)..], out var n) ? n : 0).DefaultIfEmpty().Max(); return $"{prefix}-{max + 1:000}";
     }
 
-    public sealed record RequirementDto(int Id, string RequirementCode, string Description, string Type, string Priority, string Source, string Rationale, string Status);
-    public sealed record RequirementEditRequest(string Description, string Type, string Priority, string Source, string Rationale);
+    public sealed record RequirementDto(int Id, string RequirementCode, string Description, string Type, string Priority, string Source, string Rationale, string Status, string Feasibility = "Not Assessed", string FeasibilityReason = "");
+    public sealed record RequirementEditRequest(string Description, string Type, string Priority, string Source, string Rationale, string? Feasibility = null, string? FeasibilityReason = null);
     public sealed record AnswerRequest(List<AnswerItem>? Answers);
     public sealed record AnswerItem(int QuestionId, string Answer);
     private sealed record AnalysisFindingsDto(
@@ -511,7 +543,7 @@ public sealed class RequirementsController : ControllerBase
         [property: JsonPropertyName("ambiguousInformation")] List<string>? AmbiguousInformation,
         [property: JsonPropertyName("conflictingInformation")] List<string>? ConflictingInformation);
     private sealed record GeneratedRequirements(List<GeneratedRequirement> FunctionalRequirements, List<GeneratedRequirement> NonFunctionalRequirements);
-    private sealed record GeneratedRequirement(string Type, string Description, string Priority, string Rationale, string Source);
+    private sealed record GeneratedRequirement(string Type, string Description, string Priority, string Rationale, string Source, string Feasibility, string FeasibilityReason);
     private sealed record ClarificationResult(bool NeedsClarification, List<ClarificationQuestion> Questions, List<string> MissingInformation, List<string> AmbiguousInformation, List<string> ConflictingInformation);
     private sealed record ClarificationQuestion(string Question, string Reason, string RelatedArea);
     private sealed class AiUnavailableException : Exception

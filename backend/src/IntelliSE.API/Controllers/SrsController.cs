@@ -33,23 +33,31 @@ public sealed class SrsController : ControllerBase
     { _db = db; _clients = clients; _configuration = configuration; _logger = logger; }
 
     [HttpGet]
-    public async Task<IActionResult> Get(int projectId, CancellationToken ct)
+    public async Task<IActionResult> Get(int projectId, [FromQuery] int? requirementsVersionId, CancellationToken ct)
     {
         var project = await OwnedProject(projectId, ct);
         if (project is null) return NotFound();
         var document = await _db.SrsDocuments.AsNoTracking().FirstOrDefaultAsync(x => x.ProjectId == projectId, ct);
-        var source = await GetApprovedRequirements(project, ct, requirementsVersionNumber: document?.RequirementsVersionNumber);
+        var source = requirementsVersionId.HasValue
+            ? await GetApprovedRequirements(project, ct, requirementsVersionId: requirementsVersionId)
+            : document is null
+                ? await GetApprovedRequirements(project, ct)
+                : await GetApprovedRequirements(project, ct, requirementsVersionNumber: document.RequirementsVersionNumber)
+                    ?? await GetApprovedRequirements(project, ct);
+        if (requirementsVersionId.HasValue && source is null)
+            return Conflict(new { message = "The requested approved requirements version could not be validated for this project." });
         var approved = document is null ? null : await _db.SrsVersions.AsNoTracking().Where(x => x.SrsDocumentId == document.Id)
-            .OrderByDescending(x => x.VersionNumber).Select(x => new { x.VersionNumber, x.Content }).FirstOrDefaultAsync(ct);
+            .OrderByDescending(x => x.VersionNumber).Select(x => new { x.VersionNumber, x.RequirementsVersionNumber, x.Content }).FirstOrDefaultAsync(ct);
+        var documentMatchesRequirements = document is not null && source is not null && document.RequirementsVersionNumber == source.VersionNumber;
         return Ok(new {
             project = new { project.Id, project.Name, project.Description },
             requirementsApproved = source is not null,
             requirementsVersionNumber = source?.VersionNumber,
             requirementsVersionId = source?.Id,
             requirements = source?.Requirements,
-            draft = document is null ? null : new { content = document.DraftContent, rowVersion = Convert.ToBase64String(document.RowVersion), updatedAtUtc = document.UpdatedAtUtc },
-            latestApprovedVersion = approved?.VersionNumber,
-            isApproved = document is not null && approved?.Content == document.DraftContent
+            draft = documentMatchesRequirements ? new { content = document!.DraftContent, rowVersion = Convert.ToBase64String(document.RowVersion), updatedAtUtc = document.UpdatedAtUtc } : null,
+            latestApprovedVersion = documentMatchesRequirements ? approved?.VersionNumber : null,
+            isApproved = documentMatchesRequirements && approved is not null && approved.RequirementsVersionNumber == source!.VersionNumber && approved.Content == document!.DraftContent
         });
     }
 
@@ -125,7 +133,7 @@ public sealed class SrsController : ControllerBase
             }, ct);
             var aiJson = await response.Content.ReadAsStringAsync(ct);
             using var parsed = JsonDocument.Parse(aiJson);
-            var content = FormatDocument(project.Name, source.VersionNumber, parsed.RootElement);
+            var content = FormatDocument(project.Name, source.VersionNumber, parsed.RootElement, source.Requirements);
             ValidateDocument(content, source.Requirements);
 
             var document = await _db.SrsDocuments.FirstOrDefaultAsync(x => x.ProjectId == projectId, ct);
@@ -213,6 +221,7 @@ public sealed class SrsController : ControllerBase
         _db.SrsVersions.Add(new SrsVersion { SrsDocumentId = document.Id, VersionNumber = version, RequirementsVersionNumber = source.VersionNumber, Content = document.DraftContent, ApprovedByUserId = userId, ApprovedAtUtc = DateTime.UtcNow });
         document.UpdatedAtUtc = DateTime.UtcNow;
         project.WorkflowState = "SrsApproved";
+        project.ArchitectureRequired = true;
         project.UpdatedAtUtc = DateTime.UtcNow;
         try { await _db.SaveChangesAsync(ct); await tx.CommitAsync(ct); }
         catch (DbUpdateConcurrencyException) { return Conflict(new { message = "This SRS draft changed in another session. Reload before approval." }); }
@@ -271,7 +280,6 @@ public sealed class SrsController : ControllerBase
 
     private async Task<ApprovedSource?> GetApprovedRequirements(Project project, CancellationToken ct, int? requirementsVersionNumber = null, int? requirementsVersionId = null)
     {
-        if (project.WorkflowState is not ("RequirementsApproved" or "SrsApproved")) return null;
         var versions = _db.RequirementVersions.AsNoTracking().Where(x => x.ProjectId == project.Id);
         var latest = await versions.OrderByDescending(x => x.VersionNumber).FirstOrDefaultAsync(ct);
         var version = requirementsVersionId.HasValue
@@ -279,19 +287,12 @@ public sealed class SrsController : ControllerBase
             : requirementsVersionNumber.HasValue
                 ? await versions.FirstOrDefaultAsync(x => x.VersionNumber == requirementsVersionNumber.Value, ct)
                 : latest;
-        if (version is null || latest is null || !string.Equals(version.SnapshotJson, latest.SnapshotJson, StringComparison.Ordinal)) return null;
-        try
-        {
-            var requirements = JsonSerializer.Deserialize<List<RequirementSnapshot>>(version.SnapshotJson, JsonOptions);
-            if (requirements is null || requirements.Count == 0 || requirements.Any(x => string.IsNullOrWhiteSpace(x.RequirementCode))) return null;
-            var current = await _db.Requirements.AsNoTracking().Where(x => x.ProjectId == project.Id)
-                .Select(x => new { x.RequirementCode, x.IsApproved }).ToListAsync(ct);
-            if (current.Count != requirements.Count || current.Any(x => !x.IsApproved) ||
-                !current.Select(x => x.RequirementCode).OrderBy(x => x, StringComparer.Ordinal)
-                    .SequenceEqual(requirements.Select(x => x.RequirementCode).OrderBy(x => x, StringComparer.Ordinal))) return null;
-            return new ApprovedSource(version.Id, version.VersionNumber, requirements);
-        }
-        catch (JsonException ex) { _logger.LogError(ex, "Approved requirement snapshot could not be read. ProjectId={ProjectId}", project.Id); return null; }
+        if (version is null || latest is null) return null;
+        var current = await _db.Requirements.AsNoTracking().Where(x => x.ProjectId == project.Id).ToListAsync(ct);
+        if (!ApprovedRequirementsSnapshot.IsCurrentForProject(project, version, latest, current)) return null;
+
+        var requirements = JsonSerializer.Deserialize<List<RequirementSnapshot>>(version.SnapshotJson, JsonOptions);
+        return requirements is null ? null : new ApprovedSource(version.Id, version.VersionNumber, requirements);
     }
 
     private async Task<HttpResponseMessage> CallAi(object body, CancellationToken ct)
@@ -328,11 +329,13 @@ public sealed class SrsController : ControllerBase
         description = row.Description,
         priority = row.Priority.Equals("Must", StringComparison.OrdinalIgnoreCase) ? "must" : "should",
         rationale = row.Rationale,
-        source = row.Source.Equals("Explicit", StringComparison.OrdinalIgnoreCase) ? "explicit" : "inferred"
+        source = row.Source.Equals("Explicit", StringComparison.OrdinalIgnoreCase) ? "explicit" : "inferred",
+        feasibility = string.IsNullOrWhiteSpace(row.Feasibility) ? "Not Assessed" : row.Feasibility,
+        feasibilityReason = row.FeasibilityReason
     };
     private static bool IsFunctional(string type) => type.Equals("Functional", StringComparison.OrdinalIgnoreCase);
 
-    private static string FormatDocument(string projectName, int requirementsVersion, JsonElement root)
+    private static string FormatDocument(string projectName, int requirementsVersion, JsonElement root, IReadOnlyList<RequirementSnapshot> requirements)
     {
         var sections = new (string Title, string Property)[] {
             ("3. Introduction", "introduction"), ("4. Overall Description", "overallDescription"),
@@ -347,19 +350,19 @@ public sealed class SrsController : ControllerBase
         {
             lines.Add(""); lines.Add($"## {title}"); lines.Add("");
             if (!root.TryGetProperty(property, out var value)) throw new InvalidDataException($"SRS section '{title}' is missing.");
-            AppendValue(lines, value);
+            AppendValue(lines, value, requirements);
         }
         return string.Join("\n", lines).Trim() + "\n";
     }
 
-    private static void AppendValue(List<string> lines, JsonElement value)
+    private static void AppendValue(List<string> lines, JsonElement value, IReadOnlyList<RequirementSnapshot> requirements)
     {
         if (value.ValueKind == JsonValueKind.Object)
         {
             foreach (var property in value.EnumerateObject())
             {
                 lines.Add($"### {Humanize(property.Name)}");
-                AppendValue(lines, property.Value);
+                AppendValue(lines, property.Value, requirements);
             }
         }
         else if (value.ValueKind == JsonValueKind.Array)
@@ -373,6 +376,12 @@ public sealed class SrsController : ControllerBase
                     var desc = fields.TryGetValue("description", out var descValue) ? descValue.ToString() : "";
                     var category = fields.TryGetValue("category", out var catValue) ? $" ({catValue})" : "";
                     lines.Add($"- **{id}{category}:** {desc}");
+                    var requirement = requirements.FirstOrDefault(x => x.RequirementCode.Equals(id, StringComparison.OrdinalIgnoreCase));
+                    if (requirement is not null)
+                    {
+                        var feasibility = string.IsNullOrWhiteSpace(requirement.Feasibility) ? "Not Assessed" : requirement.Feasibility;
+                        lines.Add($"  - **Technical feasibility:** {feasibility}{(string.IsNullOrWhiteSpace(requirement.FeasibilityReason) ? "" : $" — {requirement.FeasibilityReason}")}");
+                    }
                 }
                 else lines.Add($"- {item.ToString()}");
             }
@@ -421,7 +430,7 @@ public sealed class SrsController : ControllerBase
     }
 
     public sealed record SaveDraftRequest(string Content, string? RowVersion);
-    private sealed record RequirementSnapshot(int Id, string RequirementCode, string Description, string Type, string Priority, string Source, string Rationale, string Status);
+    private sealed record RequirementSnapshot(int Id, string RequirementCode, string Description, string Type, string Priority, string Source, string Rationale, string Status, string Feasibility = "Not Assessed", string FeasibilityReason = "");
     private sealed record ApprovedSource(int Id, int VersionNumber, List<RequirementSnapshot> Requirements);
     private sealed class AiUnavailableException : Exception;
     private sealed class AiProviderException(int statusCode) : Exception { public int StatusCode { get; } = statusCode; }

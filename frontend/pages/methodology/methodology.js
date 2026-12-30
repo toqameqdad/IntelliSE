@@ -16,7 +16,8 @@ window.IntelliSEProjectContextReady.then(project => {
     const supportedMethodologies = [
         "Agile",
         "Waterfall",
-        "Spiral"
+        "Spiral",
+        "Hybrid"
     ];
 
     const storedProject = getStoredData(
@@ -43,6 +44,8 @@ window.IntelliSEProjectContextReady.then(project => {
     let isGenerating = false;
     let isAnalyzing = false;
     let analysisRequestId = 0;
+    let hybridPlanRequestId = 0;
+    let hybridPlanGenerating = false;
     let saveTimer = null;
 
     function clone(data) {
@@ -427,6 +430,7 @@ window.IntelliSEProjectContextReady.then(project => {
         } finally {
             isGenerating = false;
             show("methodologyLoading", false);
+            updateButtons();
         }
     }
 
@@ -466,6 +470,11 @@ window.IntelliSEProjectContextReady.then(project => {
 
         methodologyData.selectedMethodology = methodology;
         methodologyData.warningAccepted = false;
+        if (methodology !== "Hybrid") {
+            methodologyData.hybridPlan = null;
+            hybridPlanRequestId++;
+            hybridPlanGenerating = false;
+        }
 
         if (
             methodology ===
@@ -496,6 +505,85 @@ window.IntelliSEProjectContextReady.then(project => {
 
         saveMethodology();
         renderMethodology();
+        if (supportedMethodologies.includes(methodology) && methodology !== methodologyData.recommendedMethodology) {
+            void analyzeCompatibility();
+        }
+        if (methodology === "Hybrid" && !isValidHybridPlan(methodologyData.hybridPlan)) void generateHybridPlan();
+    }
+
+    function isValidHybridPlan(plan) {
+        return Boolean(plan && typeof plan.hybridJustification === "string" &&
+            typeof plan.agilePracticesAndActivities === "string" &&
+            typeof plan.waterfallPracticesAndPhases === "string" &&
+            typeof plan.spiralRiskAnalysisAppropriate === "boolean" &&
+            typeof plan.spiralRiskAnalysisRationale === "string" &&
+            Array.isArray(plan.phases) && plan.phases.length >= 2 &&
+            typeof plan.testingAndIntegrationStrategy === "string" &&
+            typeof plan.changeManagementStrategy === "string" &&
+            typeof plan.riskIdentificationAndMitigation === "string" &&
+            plan.phases.every(phase => phase.name && Array.isArray(phase.objectives) && Array.isArray(phase.deliverables) && Array.isArray(phase.reviewAndApprovalCheckpoints)));
+    }
+
+    function renderHybridPlan() {
+        const selected = methodologyData?.selectedMethodology === "Hybrid";
+        show("hybridPlanSection", selected);
+        const plan = methodologyData?.hybridPlan;
+        $("hybridPlanEditor").disabled = isApproved();
+        $("generateHybridPlanButton").disabled = isGenerating || isApproved();
+        $("saveHybridPlanButton").disabled = isApproved() || !isValidHybridPlan(plan);
+        $("hybridPlanEditor").value = isValidHybridPlan(plan) ? JSON.stringify(plan, null, 2) : "";
+        $("hybridPlanPreview").textContent = isValidHybridPlan(plan)
+            ? `${plan.hybridJustification}\n\n${plan.phases.map((phase, index) => `${index + 1}. ${phase.name}\nObjectives: ${phase.objectives.join("; ")}\nDeliverables: ${phase.deliverables.join("; ")}\nCheckpoints: ${phase.reviewAndApprovalCheckpoints.join("; ")}`).join("\n\n")}\n\nSpiral risk cycles ${plan.spiralRiskAnalysisAppropriate ? "are included" : "are not included"}: ${plan.spiralRiskAnalysisRationale}`
+            : "No generated plan is saved yet.";
+        if (selected && !isValidHybridPlan(plan)) $("hybridPlanStatus").textContent = "Generate a project-specific Hybrid plan before approval.";
+    }
+
+    async function generateHybridPlan() {
+        if (isApproved() || !dependenciesAreValid()) return;
+        const requestId = ++hybridPlanRequestId;
+        hybridPlanGenerating = true;
+        $("hybridPlanStatus").textContent = "Generating a Hybrid plan from the approved SRS…";
+        $("generateHybridPlanButton").disabled = true;
+        try {
+            const plan = await window.IntelliSEApi.request(`/api/projects/${encodeURIComponent(projectId)}/methodology/hybrid/generate`, { method: "POST", body: "{}" });
+            if (requestId !== hybridPlanRequestId || !dependenciesAreValid() || methodologyData?.selectedMethodology !== "Hybrid") return;
+            if (!isValidHybridPlan(plan)) throw new Error("The AI returned an incomplete Hybrid plan.");
+            methodologyData.hybridPlan = plan;
+            saveMethodology();
+            $("hybridPlanStatus").textContent = "Generated from the approved SRS. Edit the JSON and save your draft before approval.";
+            renderHybridPlan();
+            updateButtons();
+        } catch (error) {
+            if (requestId === hybridPlanRequestId) $("hybridPlanStatus").textContent = error.message || "Hybrid plan generation failed. Retry to continue.";
+        } finally {
+            if (requestId === hybridPlanRequestId) {
+                hybridPlanGenerating = false;
+                $("generateHybridPlanButton").disabled = isApproved();
+                updateButtons();
+            }
+        }
+    }
+
+    function editHybridPlan() {
+        if (isApproved()) return;
+        try {
+            const edited = JSON.parse($("hybridPlanEditor").value);
+            methodologyData.hybridPlan = edited;
+            $("hybridPlanStatus").textContent = isValidHybridPlan(edited) ? "Edited draft. Save it to keep these changes." : "Plan structure is incomplete. Review the required fields before approval.";
+            $("hybridPlanPreview").textContent = JSON.stringify(edited, null, 2);
+            updateButtons();
+        } catch {
+            $("hybridPlanStatus").textContent = "Plan must remain valid JSON. Fix the formatting before saving.";
+            methodologyData.hybridPlan = null;
+            updateButtons();
+        }
+    }
+
+    function saveHybridPlanDraft() {
+        editHybridPlan();
+        if (!isValidHybridPlan(methodologyData.hybridPlan)) return;
+        if (saveMethodology()) $("hybridPlanStatus").textContent = "Hybrid methodology draft saved.";
+        renderHybridPlan();
     }
 
     function updateCustomMethodology() {
@@ -737,6 +825,7 @@ window.IntelliSEProjectContextReady.then(project => {
         $("customMethodologyInput").disabled = approved;
 
         renderCompatibility();
+        renderHybridPlan();
         updateReview();
         updateButtons();
     }
@@ -884,11 +973,13 @@ window.IntelliSEProjectContextReady.then(project => {
         if (
             !methodologyData ||
             !getSelectedMethodology() ||
-            isGenerating ||
+            isGenerating || hybridPlanGenerating ||
             isAnalyzing
         ) {
             return false;
         }
+
+        if (methodologyData.selectedMethodology === "Hybrid" && !isValidHybridPlan(methodologyData.hybridPlan)) return false;
 
         const status =
             methodologyData.compatibility.status;
@@ -1127,6 +1218,7 @@ window.IntelliSEProjectContextReady.then(project => {
                 "Compatibility",
                 data.compatibility.message
             ],
+            ...(data.hybridPlan ? [["Hybrid Methodology Plan", JSON.stringify(data.hybridPlan, null, 2)]] : []),
             [
                 "Warning Accepted",
                 data.warningAccepted ? "Yes" : "No"
@@ -1271,7 +1363,10 @@ window.IntelliSEProjectContextReady.then(project => {
             return;
         }
 
-        window.location.href = window.IntelliSERoutes.sdlc;
+        window.location.href = window.IntelliSERoutes.projectUrl(
+            window.IntelliSERoutes.sdlc,
+            projectId
+        );
     }
 
     function approveMethodology() {
@@ -1336,6 +1431,10 @@ window.IntelliSEProjectContextReady.then(project => {
                 "input",
                 updateCustomMethodology
             );
+
+        $("generateHybridPlanButton").addEventListener("click", generateHybridPlan);
+        $("saveHybridPlanButton").addEventListener("click", saveHybridPlanDraft);
+        $("hybridPlanEditor").addEventListener("input", editHybridPlan);
 
         $("analyzeCompatibilityButton")
             .addEventListener(

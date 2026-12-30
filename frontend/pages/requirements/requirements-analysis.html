@@ -508,6 +508,22 @@
                 </div>
 
                 <div class="form-group">
+                    <label for="requirementFeasibility">Technical Feasibility</label>
+                    <select id="requirementFeasibility" required>
+                        <option value="Not Assessed">Not Assessed</option>
+                        <option value="Feasible">Feasible</option>
+                        <option value="Conditionally Feasible">Conditionally Feasible</option>
+                        <option value="Not Feasible">Not Feasible</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="requirementFeasibilityReason">Feasibility Justification</label>
+                    <textarea id="requirementFeasibilityReason" dir="auto" rows="3" maxlength="1000" aria-describedby="feasibilityReasonHelp"></textarea>
+                    <small id="feasibilityReasonHelp">Explain relevant technical conditions or constraints.</small>
+                </div>
+
+                <div class="form-group">
 
                     <label for="requirementPriority">
                         Priority

@@ -31,6 +31,8 @@ def test_requirements_reject_wrong_type_in_functional_list():
                 "priority": "must",
                 "rationale": "Needed",
                 "source": "explicit",
+                "feasibility": "Feasible",
+                "feasibilityReason": "A supported application stack can provide it.",
             }],
             "nonFunctionalRequirements": [],
         })
@@ -43,12 +45,38 @@ def test_requirements_reject_duplicate_descriptions():
         "priority": "must",
         "rationale": "Needed",
         "source": "explicit",
+        "feasibility": "Conditionally Feasible",
+        "feasibilityReason": "Provider API access must be confirmed.",
     }
     with pytest.raises(ValidationError):
         RequirementsResult.model_validate({
             "functionalRequirements": [item, item],
             "nonFunctionalRequirements": [],
         })
+
+
+def test_requirements_require_supported_feasibility_and_project_specific_reason():
+    item = {
+        "type": "functional", "description": "Connect to a payment provider",
+        "priority": "must", "rationale": "Required for checkout", "source": "explicit",
+        "feasibility": "Conditionally Feasible",
+        "feasibilityReason": "Provider credentials and account approval are not yet confirmed.",
+    }
+    result = RequirementsResult.model_validate({"functionalRequirements": [item], "nonFunctionalRequirements": []})
+    assert result.functional_requirements[0].priority == "must"
+    assert result.functional_requirements[0].feasibility == "Conditionally Feasible"
+    for key, value in [("feasibility", "Unknown"), ("feasibilityReason", "")]:
+        with pytest.raises(ValidationError):
+            RequirementsResult.model_validate({"functionalRequirements": [{**item, key: value}], "nonFunctionalRequirements": []})
+
+
+def test_srs_input_accepts_legacy_requirements_as_not_assessed():
+    from schemas import SRSInput
+    result = SRSInput.model_validate({
+        "projectName": "Demo", "projectDescription": "A sufficiently detailed project description.",
+        "functionalRequirements": [{"id": "FR-001", "type": "functional", "description": "Create records", "priority": "must", "rationale": "Core behavior", "source": "explicit"}],
+    })
+    assert result.functional_requirements[0].feasibility == "Not Assessed"
 
 
 def test_context_rejects_unknown_flow_endpoint():

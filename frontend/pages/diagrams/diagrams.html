@@ -11,6 +11,7 @@
 
     <link rel="stylesheet" href="/shared/styles/design-tokens.css">
     <link rel="stylesheet" href="/shared/styles/app.css">
+    <link rel="stylesheet" href="/pages/diagrams/diagrams.css">
     <link rel="stylesheet" href="/shared/styles/auth-feedback.css">
 </head>
 
@@ -59,7 +60,7 @@
 
         <!-- Project Information -->
 
-        <section class="project-information">
+        <section id="diagramProjectInformation" class="project-information">
 
             <div class="project-information-header">
 
@@ -169,7 +170,7 @@
                 before generating system diagrams.
             </p>
 
-            <a href="/pages/srs/srs.html"
+            <a href="/pages/architecture/architecture.html"
                 class="secondary-button">
                 Back to SRS
             </a>
@@ -316,31 +317,30 @@
 
             <div class="diagram-editor-container">
 
-                <div class="diagram-toolbar">
+                <div class="diagram-toolbar" role="toolbar" aria-label="Diagram editing tools">
+                    <div class="diagram-tool-group" role="group" aria-label="Diagram editing">
+                        <button type="button" id="addElementButton" class="secondary-button" title="Add a diagram element" disabled>
+                            <span class="tool-symbol" aria-hidden="true">＋</span><span>Add Element</span>
+                        </button>
+                        <button type="button" id="addRelationshipButton" class="secondary-button" title="Connect two elements" disabled>
+                            <span class="tool-symbol relationship-symbol" aria-hidden="true">↗</span><span>Add Relationship</span>
+                        </button>
+                        <span class="tool-group-divider" aria-hidden="true"></span>
+                        <button type="button" id="editElementButton" class="secondary-button" title="Edit selected element" disabled>
+                            <span class="tool-symbol" aria-hidden="true">✎</span><span>Edit</span>
+                        </button>
+                        <button type="button" id="deleteElementButton" class="secondary-button" title="Delete selected element" disabled>
+                            <span class="tool-symbol" aria-hidden="true">⌫</span><span>Delete</span>
+                        </button>
+                    </div>
 
-                    <button type="button"
-                        id="addElementButton"
-                        class="secondary-button" disabled>
-                        Add Element
-                    </button>
-
-                    <button type="button"
-                        id="addRelationshipButton"
-                        class="secondary-button" disabled>
-                        Add Relationship
-                    </button>
-
-                    <button type="button"
-                        id="editElementButton"
-                        class="secondary-button" disabled>
-                        Edit
-                    </button>
-
-                    <button type="button"
-                        id="deleteElementButton"
-                        class="secondary-button" disabled>
-                        Delete
-                    </button>
+                    <div class="diagram-zoom-controls" role="group" aria-label="Canvas zoom controls">
+                        <button type="button" id="diagramZoomOut" class="secondary-button" aria-label="Zoom out">−</button>
+                        <span id="diagramZoomLevel" aria-live="polite">100%</span>
+                        <button type="button" id="diagramZoomIn" class="secondary-button" aria-label="Zoom in">+</button>
+                        <button type="button" id="diagramZoomWidth" class="secondary-button" title="Scale to the canvas width and scroll vertically as needed" aria-pressed="false">Fit width</button>
+                        <button type="button" id="diagramZoomFit" class="secondary-button" title="Show the complete diagram within the canvas" aria-pressed="true">Fit all</button>
+                    </div>
 
                 </div>
 
@@ -360,7 +360,7 @@
                         Editable
                     </span>
 
-                    <span>
+                    <span id="diagramEditorFooterMessage">
                         Changes are saved automatically.
                     </span>
 
@@ -415,6 +415,11 @@
                 role="status"
                 aria-live="polite">
             </p>
+
+            <section id="diagramContinueArea" class="workflow-continue" aria-labelledby="diagramContinueTitle" hidden>
+                <div><span class="section-label">NEXT WORKFLOW STAGE</span><h3 id="diagramContinueTitle">Methodology</h3><p>All system diagrams are approved. Continue to choose and approve the project methodology.</p></div>
+                <a id="continueToMethodology" class="primary-button" href="/pages/methodology/methodology.html">Continue to Methodology <span aria-hidden="true">→</span></a>
+            </section>
 
         </section>
 
@@ -562,6 +567,8 @@
     <script src="/shared/guards/admin-guard.js"></script>
     <script src="/shared/app.js"></script>
     <script src="/shared/utils/diagram-layout.js"></script>
+    <script src="/shared/utils/diagram-zoom.js"></script>
+    <script src="/shared/utils/diagram-fixtures.js"></script>
     <script src="/shared/utils/diagram-export.js"></script>
     <script src="/pages/diagrams/diagrams.js"></script>
 

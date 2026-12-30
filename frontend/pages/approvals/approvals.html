@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Approvals | IntelliSE</title>
+  <link rel="stylesheet" href="/shared/styles/design-tokens.css">
+  <link rel="stylesheet" href="/shared/styles/app.css">
+  <link rel="stylesheet" href="/pages/approvals/center.css">
+  <link rel="stylesheet" href="/shared/styles/auth-feedback.css">
+</head>
+<body class="approval-center-page">
+  <main class="center-page">
+    <header class="center-heading">
+      <div class="center-heading-copy">
+        <span class="center-eyebrow"><span class="eyebrow-mark" aria-hidden="true">✓</span> WORKFLOW CONTROL</span>
+        <h1>Approvals center</h1>
+        <p>See what needs review across your projects and pick up the next step.</p>
+      </div>
+      <a class="center-button" href="/pages/dashboard/dashboard.html"><span aria-hidden="true">⌂</span> My projects</a>
+    </header>
+    <section class="center-stats" aria-label="Approval summary">
+      <article class="stat-card stat-pending"><span class="stat-icon" aria-hidden="true">◷</span><div><span>Pending approvals</span><strong id="pendingCount">—</strong></div></article>
+      <article class="stat-card stat-approved"><span class="stat-icon" aria-hidden="true">✓</span><div><span>Approved stages</span><strong id="approvedCount">—</strong></div></article>
+      <article id="changesCard" class="stat-card stat-changes" hidden><span class="stat-icon" aria-hidden="true">↻</span><div><span>Changes required</span><strong id="changesCount">—</strong></div></article>
+    </section>
+    <section class="center-panel approval-panel">
+      <div class="section-heading-row"><div><span class="panel-kicker">YOUR PROJECTS</span><h2>Approval activity</h2><p id="approvalSummary">Loading your project approvals…</p></div><span class="list-indicator" aria-hidden="true"><span></span> Live overview</span></div>
+      <div class="center-filters" role="search" aria-label="Filter approvals">
+        <label class="search-field"><span class="filter-label">Search approvals</span><span class="input-wrap"><span class="search-icon" aria-hidden="true">⌕</span><input id="approvalSearch" type="search" placeholder="Search project or stage"></span></label>
+        <label><span class="filter-label">Project</span><select id="approvalProject"><option value="">All projects</option></select></label>
+        <label><span class="filter-label">Stage</span><select id="approvalStage"><option value="">All stages</option></select></label>
+        <label><span class="filter-label">Status</span><select id="approvalStatus"><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Changes Required</option></select></label>
+      </div>
+      <div id="approvalsState" class="center-state" role="status">Loading approvals…</div>
+      <div class="center-table-wrap">
+        <table id="approvalsTable" hidden>
+          <thead><tr><th>Project</th><th>Approval stage</th><th>Version</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead>
+          <tbody id="approvalsRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script src="/shared/utils/routes.js"></script>
+  <script src="/shared/services/api-client.js"></script>
+  <script src="/shared/services/auth-service.js"></script>
+  <script src="/shared/components/feedback.js"></script>
+  <script src="/shared/guards/auth-guard.js"></script>
+  <script src="/shared/guards/admin-guard.js"></script>
+  <script src="/shared/app.js"></script>
+  <script src="/pages/approvals/approvals.js"></script>
+</body>
+</html>
