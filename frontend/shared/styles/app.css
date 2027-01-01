@@ -10346,6 +10346,14 @@ body:not(.auth-page):not(.landing-page) .app-topbar a {
   border-radius: 50%;
 }
 
+/* Keep the Create Project canvas transparent so the shared mountain background
+   remains visible through the full scrollable content area. */
+body.create-project-route.app-page > main.create-project-page {
+  box-sizing: border-box;
+  min-width: 0;
+  background: transparent !important;
+}
+
 @media (max-width: 1050px) {
   body:not(.auth-page):not(.landing-page) .app-sidebar {
     background: rgba(246, 237, 253, 0.68);
